@@ -1,7 +1,23 @@
+/*
+ * exported pkcs11 functions for the software token
+ *
+ * Copyright (C) 2019 James.Bottomley@HansenPartnership.com
+ *
+ * SPDX-License-Identifier: LGPL-2.1-only
+ */
+
 #include <string.h>
 
 #include <opencryptoki/pkcs11.h>
 
+#include "openssl-pkcs11.h"
+
+/* according to PKCS11 attribute values have to be space padded */
+#define min(x, y) ((x) < (y)?(x):(y))
+#define ATTRIB(x, y) do {				\
+	memset(x, ' ', sizeof(x));			\
+	memcpy(x, y, min(strlen(y), sizeof(x)));	\
+} while(0)
 
 static CK_FUNCTION_LIST module_functions;
 
@@ -19,12 +35,16 @@ C_GetFunctionList(CK_FUNCTION_LIST_PTR_PTR list)
 CK_RV
 C_Initialize(CK_VOID_PTR dummy)
 {
+	parse_ini_file();
+
 	return CKR_OK;
 }
 
 CK_RV
 C_Finalize(CK_VOID_PTR dummy)
 {
+	free_ini_file();
+
 	return CKR_OK;
 }
 
@@ -42,21 +62,30 @@ C_GetInfo(CK_INFO_PTR info)
 	info->libraryVersion.major = LIBRARY_VERSION_MAJOR;
 	info->libraryVersion.minor = LIBRARY_VERSION_MINOR;
 	info->flags = 0;
-	strncpy(info->manufacturerID, PACKAGE_NAME,
-		sizeof(info->manufacturerID));
-	strncpy(info->libraryDescription, PACKAGE_STRING,
-		sizeof(info->libraryDescription));
+	ATTRIB(info->manufacturerID,
+	       cache_get_default(GLOBAL_SECTION, "manufacturer id",
+				 PACKAGE_NAME));
+	ATTRIB(info->libraryDescription,
+	       cache_get_default(GLOBAL_SECTION, "library description",
+				 PACKAGE_STRING));
 
 	return CKR_OK;
 }
 
+/*
+ * Each non global section corresponds to a key slot.  We number the
+ * slots from 1...n because slot 0 would be the global section
+ */
 CK_RV
 C_GetSlotList(CK_BBOOL present, CK_SLOT_ID_PTR list, CK_ULONG_PTR count)
 {
+	int c = cache_get_sections(), i;
+
 	if (list)
-		*list = 0;
+		for (i = 1; i < c; i++)
+			*list++ = i;
 	if (count)
-		*count = 1;
+		*count = c - 1;
 
 	return CKR_OK;
 }
@@ -64,15 +93,21 @@ C_GetSlotList(CK_BBOOL present, CK_SLOT_ID_PTR list, CK_ULONG_PTR count)
 CK_RV
 C_GetTokenInfo(CK_SLOT_ID slot, CK_TOKEN_INFO_PTR info)
 {
+	const char *section;
+	int count = cache_get_sections();
+
 	if (!info)
+		return CKR_ARGUMENTS_BAD;
+	if (slot < 1 || slot > count)
 		return CKR_ARGUMENTS_BAD;
 
 	memset(info, 0, sizeof(*info));
+	section = cache_get_section(slot);
 
-	strncpy(info->manufacturerID, PACKAGE_NAME,
-		sizeof(info->manufacturerID));
-	strncpy(info->label, "Openssl Key",
-		sizeof(info->label));
+	ATTRIB(info->manufacturerID, PACKAGE_NAME);
+	ATTRIB(info->model, PACKAGE_VERSION);
+	ATTRIB(info->label, section);
+
 	info->flags = CKF_LOGIN_REQUIRED|CKF_TOKEN_INITIALIZED;
 
 	return CKR_OK;
