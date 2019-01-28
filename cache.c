@@ -16,14 +16,15 @@
 #include "openssl-pkcs11.h"
 
 struct kv {
-  const char *key;
-  const char *value;
+	const char *key;
+	const char *value;
+	int len;
 };
 
 struct s_s {
-  const char *section;
-  struct kv *kvs;
-  int kv_count;
+	const char *section;
+	struct kv *kvs;
+	int kv_count;
 };
 
 
@@ -100,24 +101,38 @@ static struct kv *kv_get_alloc(struct s_s *s_s, const char *key)
 }
 
 static void cache_add_internal(struct s_s *s_s, const char *key,
-			       const char *value)
+			       const char *value, int len)
 {
 	struct kv *kv = kv_get_alloc(s_s, key);
 	if (!kv)
 		return;
 	kv->value = value;
+	kv->len = len;
 }
 
-void cache_add(const char *section, const char *key, const char *value)
+void cache_add(const char *section, const char *key, const char *value, int len)
 {
 	struct s_s *s_s = section_get_alloc(section);
 
 	if (!s_s)
 		return;
-	cache_add_internal(s_s, key, value);
+	cache_add_internal(s_s, key, value, len);
 }
 
-const char *cache_get(const char *section, const char *key)
+void cache_add_by_secnum(int sec_num, const char *key, const char *value,
+			 int len)
+{
+	struct s_s *s_s;
+
+	if (sec_num > section_count)
+		return;
+
+	s_s = &s[sec_num];
+
+	cache_add_internal(s_s, key, value, len);
+}
+
+const char *cache_get(const char *section, const char *key, int *len)
 {
 	struct s_s *sec = section_get(section);
 	struct kv *kv;
@@ -129,6 +144,8 @@ const char *cache_get(const char *section, const char *key)
 
 	if (!kv)
 		return NULL;
+	if (len)
+		*len = kv->len;
 	return kv->value;
 }
 

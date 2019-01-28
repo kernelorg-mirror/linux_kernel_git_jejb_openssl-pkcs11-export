@@ -93,7 +93,7 @@ static void parse_mem(void)
 		key = trim(line);
 		value = trim(delim + 1);
 
-		cache_add(section, key, value);
+		cache_add(section, key, value, 0);
 	}
 }
 
