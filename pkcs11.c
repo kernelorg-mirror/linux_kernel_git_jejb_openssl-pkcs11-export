@@ -128,7 +128,9 @@ CK_RV C_OpenSession(CK_SLOT_ID slot, CK_FLAGS flags, CK_VOID_PTR app,
 {
 	if (!handle)
 		return CKR_ARGUMENTS_BAD;
-	*handle = 0;
+	if (slot >  cache_get_sections() - 1)
+		return CKR_ARGUMENTS_BAD;
+	*handle = slot;
 
 	return CKR_OK;
 }

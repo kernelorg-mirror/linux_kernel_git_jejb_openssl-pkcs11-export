@@ -40,6 +40,18 @@ static struct s_s *section_get(const char *section)
 	return NULL;
 }
 
+static void remove_section(int sn)
+{
+	section_count--;
+	/* last entry, just keep the reduced count (realloc will cope) */
+	if (sn == section_count) {
+		return;
+	}
+
+	/* just move everything over it and reduce the section count */
+	memcpy(&s[sn], &s[sn + 1], sizeof(struct s_s)*(section_count - sn));
+}
+
 static struct s_s *section_get_alloc(const char *section)
 {
 	struct s_s *s_s = section_get(section);
@@ -87,17 +99,22 @@ static struct kv *kv_get_alloc(struct s_s *s_s, const char *key)
 	return kv;
 }
 
-void cache_add(const char *section, const char *key, const char *value)
+static void cache_add_internal(struct s_s *s_s, const char *key,
+			       const char *value)
 {
-	struct s_s *sec = section_get_alloc(section);
-	struct kv *kv;
-
-	if (!sec)
-		return;
-	kv = kv_get_alloc(sec, key);
+	struct kv *kv = kv_get_alloc(s_s, key);
 	if (!kv)
 		return;
 	kv->value = value;
+}
+
+void cache_add(const char *section, const char *key, const char *value)
+{
+	struct s_s *s_s = section_get_alloc(section);
+
+	if (!s_s)
+		return;
+	cache_add_internal(s_s, key, value);
 }
 
 const char *cache_get(const char *section, const char *key)
@@ -127,4 +144,29 @@ const char *cache_get_section(int sc)
 int cache_get_sections(void)
 {
 	return section_count;
+}
+
+void cache_load_crypto_keys(void)
+{
+	int i;
+
+	/* every section apart from global must have public key and  a
+	 * private key */
+	for (i = 1; i < section_count; i++) {
+		struct kv *kv;
+
+		kv = kv_get(&s[i], INI_PUBLIC_KEY);
+		if (!kv) {
+			fprintf(stderr, "key '%s' has no '%s' value\n",
+				s[i].section, INI_PUBLIC_KEY);
+			/*
+			 * a bit nasty, but removing the section
+			 * in-place means we have to do over the value
+			 * of i we just used
+			 */
+			remove_section(i--);
+			continue;
+		}
+		crypto_load_public_key(i, kv->value);
+	}
 }

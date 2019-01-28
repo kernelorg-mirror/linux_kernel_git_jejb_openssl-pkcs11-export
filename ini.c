@@ -161,6 +161,7 @@ void parse_ini_file(void)
 		*end++ = '\n';
 	*end = '\0';
 	parse_mem();
+	cache_load_crypto_keys();
 }
 
 void free_ini_file(void)

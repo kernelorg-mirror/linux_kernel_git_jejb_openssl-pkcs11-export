@@ -3,16 +3,22 @@
 
 #define ENV_CONFIG "OPENSSL_PKCS11_CONF"
 #define CONFIG_FILE ".config/openssl-pkcs11/openssl-pkcs11.conf"
-
 #define GLOBAL_SECTION "global"
+#define INI_PUBLIC_KEY "public key"
 
+/* crypto.c exported functions */
+int crypto_load_public_key(int sec_num, const char *pub);
+
+/* ini.c exported functions */
 void parse_ini_file(void);
 void free_ini_file(void);
 
+/* cache.c exported functions */
 void cache_add(const char *section, const char *key, const char *value);
 const char *cache_get(const char *section, const char *key);
 const char *cache_get_section(int sc);
 int cache_get_sections(void);
+void cache_load_crypto_keys(void);
 
 static const char *cache_get_default(const char *section, const char *key,
 				    const char *def)
