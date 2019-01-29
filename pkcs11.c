@@ -125,6 +125,19 @@ C_GetSlotInfo(CK_SLOT_ID slot, CK_SLOT_INFO_PTR info)
 	if (!info)
 		return CKR_ARGUMENTS_BAD;
 	memset(info, 0, sizeof(*info));
+	info->firmwareVersion.major = LIBRARY_VERSION_MAJOR;
+	info->firmwareVersion.minor = LIBRARY_VERSION_MINOR;
+
+	info->hardwareVersion.major = LIBRARY_VERSION_MAJOR;
+	info->hardwareVersion.minor = LIBRARY_VERSION_MINOR;
+	info->flags = 0;
+	ATTRIB(info->manufacturerID,
+	       cache_get_default(GLOBAL_SECTION, "manufacturer id",
+				 PACKAGE_NAME));
+	ATTRIB(info->slotDescription,
+	       cache_get_default(GLOBAL_SECTION, "slot description",
+				 PACKAGE_STRING));
+	info->flags = CKF_TOKEN_PRESENT;
 
 	return CKR_OK;
 }
