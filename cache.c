@@ -106,6 +106,9 @@ static void cache_add_internal(struct s_s *s_s, const char *key,
 	struct kv *kv = kv_get_alloc(s_s, key);
 	if (!kv)
 		return;
+	if (len == 0)
+		len = strlen(value);
+
 	kv->value = value;
 	kv->len = len;
 }
@@ -132,13 +135,10 @@ void cache_add_by_secnum(int sec_num, const char *key, const char *value,
 	cache_add_internal(s_s, key, value, len);
 }
 
-const char *cache_get(const char *section, const char *key, int *len)
+static const char *
+cache_get_internal(struct s_s *sec, const char *key, int *len)
 {
-	struct s_s *sec = section_get(section);
 	struct kv *kv;
-
-	if (!sec)
-		return NULL;
 
 	kv = kv_get(sec, key);
 
@@ -147,6 +147,27 @@ const char *cache_get(const char *section, const char *key, int *len)
 	if (len)
 		*len = kv->len;
 	return kv->value;
+}
+
+const char *cache_get(const char *section, const char *key, int *len)
+{
+	struct s_s *sec = section_get(section);
+
+	if (!sec)
+		return NULL;
+
+	return cache_get_internal(sec, key, len);
+}
+
+const char *cache_get_by_secnum(int sec_num, const char *key, int *len)
+{
+	struct s_s *sec;
+
+	if (sec_num >= section_count)
+		return NULL;
+	sec = &s[sec_num];
+
+	return cache_get_internal(sec, key, len);
 }
 
 const char *cache_get_section(int sc)

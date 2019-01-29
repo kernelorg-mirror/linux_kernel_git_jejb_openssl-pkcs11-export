@@ -7,6 +7,8 @@
 #define GLOBAL_SECTION_NUM 0
 #define INI_PUBLIC_KEY "public key"
 
+#define CACHE_INT	(-1)
+
 /* crypto.c exported functions */
 int crypto_load_public_key(int sec_num, const char *pub);
 
@@ -20,6 +22,7 @@ void cache_add(const char *section, const char *key, const char *value,
 void cache_add_by_secnum(int sec_num, const char *key, const char *value,
 			 int len);
 const char *cache_get(const char *section, const char *key, int *len);
+const char *cache_get_by_secnum(int sec_num, const char *key, int *len);
 const char *cache_get_section(int sc);
 int cache_get_sections(void);
 void cache_load_crypto_keys(void);

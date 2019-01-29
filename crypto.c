@@ -16,6 +16,8 @@
 #include <openssl/err.h>
 #include <openssl/rsa.h>
 
+#include <opencryptoki/pkcs11.h>
+
 #include "openssl-pkcs11.h"
 
 static void crypto_add_BN(int sec_num, const char *key, const BIGNUM *value)
@@ -47,7 +49,19 @@ populate_rsa(int sec_num, EVP_PKEY *pkey)
 #endif
 	crypto_add_BN(sec_num, "CKA_PUBLIC_EXPONENT", e);
 	crypto_add_BN(sec_num, "CKA_MODULUS", n);
-	cache_add_by_secnum(sec_num, "CKA_MODULUS_BITS", (const char *)size, 0);
+	cache_add_by_secnum(sec_num, "CKA_MODULUS_BITS",
+			    (const char *)size, CACHE_INT);
+	cache_add_by_secnum(sec_num, "CKA_KEY_TYPE",
+			    (const char *)CKK_RSA, CACHE_INT);
+	/* booleans: only need to add true ones */
+	cache_add_by_secnum(sec_num, "CKA_TOKEN",
+			    (const char *)1, CACHE_INT);
+	cache_add_by_secnum(sec_num, "CKA_WRAP",
+			    (const char *)1, CACHE_INT);
+	cache_add_by_secnum(sec_num, "CKA_ENCRYPT",
+			    (const char *)1, CACHE_INT);
+	cache_add_by_secnum(sec_num, "CKA_VERIFY",
+			    (const char *)1, CACHE_INT);
 
 	RSA_free(rsa);
 }
