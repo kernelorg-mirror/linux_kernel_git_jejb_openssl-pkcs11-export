@@ -29,11 +29,11 @@ static void crypto_add_BN(int sec_num, const char *key, const BIGNUM *value)
 	if (!buf)
 		return;
 
-	BN_bn2bin(value, buf);
+	BN_bn2bin(value, (unsigned char *)buf);
 	cache_add_by_secnum(sec_num, key, buf, len);
 }
 
-static int
+static void
 populate_rsa(int sec_num, EVP_PKEY *pkey)
 {
 	RSA *rsa = EVP_PKEY_get1_RSA(pkey);
@@ -56,11 +56,11 @@ populate_rsa(int sec_num, EVP_PKEY *pkey)
 	/* booleans: only need to add true ones */
 	cache_add_by_secnum(sec_num, "CKA_TOKEN",
 			    (const char *)1, CACHE_INT);
-	cache_add_by_secnum(sec_num, "CKA_WRAP",
-			    (const char *)1, CACHE_INT);
 	cache_add_by_secnum(sec_num, "CKA_ENCRYPT",
 			    (const char *)1, CACHE_INT);
-	cache_add_by_secnum(sec_num, "CKA_VERIFY",
+	cache_add_by_secnum(sec_num, "CKA_SIGN",
+			    (const char *)1, CACHE_INT);
+	cache_add_by_secnum(sec_num, "CKA_DECRYPT",
 			    (const char *)1, CACHE_INT);
 
 	RSA_free(rsa);
@@ -94,6 +94,64 @@ int crypto_load_public_key(int sec_num, const char *pub)
 		fprintf(stderr, "Unknown key type\n");
 		return -1;
 	}
+
+	return 0;
+}
+
+int crypto_load_private_key(int sec_num, const unsigned char *pin, int pin_len)
+{
+	FILE *file;
+	EVP_PKEY *pkey;
+	wordexp_t w;
+	const char *priv = cache_get_by_secnum(sec_num, "private key", NULL);
+
+	if (!priv) {
+		fprintf(stderr, "No 'private key' directive in section '%s'\n",
+			cache_get_section(sec_num));
+		return -1;
+	}
+
+	wordexp(priv, &w, 0);
+	file = fopen(w.we_wordv[0], "r");
+	wordfree(&w);
+	if (!file) {
+		fprintf(stderr, "failed to open private key file %s: %s\n",
+			priv, strerror(errno));
+		return -1;
+	}
+	pkey = PEM_read_PrivateKey(file, NULL, NULL, NULL);
+	if (!pkey) {
+		fprintf(stderr, "failed to read private key %s:\n", priv);
+		ERR_print_errors_fp(stderr);
+		return -1;
+	}
+
+	if (EVP_PKEY_type(EVP_PKEY_id(pkey)) != EVP_PKEY_RSA) {
+		fprintf(stderr, "Unknown key type\n");
+		return -1;
+	}
+
+	cache_add_by_secnum(sec_num, "pkey", (const char *)pkey, CACHE_PKEY);
+
+	return 0;
+}
+
+int crypto_sign(int sec_num, void *data, unsigned long data_len,
+		void *sig, unsigned long *sig_len)
+{
+	EVP_PKEY_CTX *ctx;
+	EVP_PKEY *pkey;
+
+	pkey = (EVP_PKEY *)cache_get_by_secnum(sec_num, "pkey", NULL);
+	if (!pkey) {
+		fprintf(stderr, "crypto_encrypt internal error: no PKEY\n");
+		return -1;
+	}
+	ctx = EVP_PKEY_CTX_new(pkey, NULL);
+	EVP_PKEY_sign_init(ctx);
+	EVP_PKEY_CTX_set_rsa_padding(ctx, RSA_PKCS1_PADDING);
+	EVP_PKEY_sign(ctx, sig, sig_len, data, data_len);
+	EVP_PKEY_CTX_free(ctx);
 
 	return 0;
 }

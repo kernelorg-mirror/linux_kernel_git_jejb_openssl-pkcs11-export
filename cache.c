@@ -172,8 +172,6 @@ const char *cache_get_by_secnum(int sec_num, const char *key, int *len)
 
 const char *cache_get_section(int sc)
 {
-	struct s_s *sec;
-
 	if (sc >= section_count)
 		return NULL;
 	return s[sc].section;

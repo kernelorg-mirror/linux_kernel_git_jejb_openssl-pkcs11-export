@@ -60,7 +60,7 @@ C_GetInfo(CK_INFO_PTR info)
 	if (!info)
 		return CKR_ARGUMENTS_BAD;
 
-	memset(info, 0, sizeof(info));
+	memset(info, 0, sizeof(*info));
 	/* conform to pkcs11 spec version 2.20 */
 	info->cryptokiVersion.major = 2;
 	info->cryptokiVersion.minor = 20;
@@ -114,7 +114,7 @@ C_GetTokenInfo(CK_SLOT_ID slot, CK_TOKEN_INFO_PTR info)
 	ATTRIB(info->model, PACKAGE_VERSION);
 	ATTRIB(info->label, section);
 
-	info->flags = CKF_LOGIN_REQUIRED|CKF_TOKEN_INITIALIZED;
+	info->flags = CKF_LOGIN_REQUIRED|CKF_TOKEN_INITIALIZED|CKF_USER_PIN_INITIALIZED;
 
 	return CKR_OK;
 }
@@ -143,6 +143,7 @@ C_GetSlotInfo(CK_SLOT_ID slot, CK_SLOT_INFO_PTR info)
 }
 
 static int session_count = 0;
+static int logged_in = 0;
 
 CK_RV C_OpenSession(CK_SLOT_ID slot, CK_FLAGS flags, CK_VOID_PTR app,
 		    CK_NOTIFY notify, CK_SESSION_HANDLE_PTR handle)
@@ -216,7 +217,6 @@ static void
 getattribute(unsigned long obj, CK_ATTRIBUTE_PTR attr)
 {
 	int sec = obj >> 1;
-	int len;
 
 	switch (attr->type) {
 	case CKA_CLASS:
@@ -271,6 +271,7 @@ getattribute(unsigned long obj, CK_ATTRIBUTE_PTR attr)
 }
 
 static int cur_find = -1;
+CK_OBJECT_CLASS find_restriction = 0;
 
 CK_RV
 C_FindObjectsInit(CK_SESSION_HANDLE handle, CK_ATTRIBUTE_PTR template,
@@ -279,19 +280,35 @@ C_FindObjectsInit(CK_SESSION_HANDLE handle, CK_ATTRIBUTE_PTR template,
 	int i;
 	CK_ATTRIBUTE attr;
 	char *buf[1024];
-	int obj = handle<<1;
+	const int obj = handle<<1; /* only look up public attributes */
 
 	attr.pValue = buf;
 	cur_find = -1;
+	find_restriction = 0;
 
 	for (i = 0; i < count; i++) {
+		if (template[i].type == CKA_CLASS) {
+			find_restriction = *((CK_OBJECT_CLASS *)template[i].pValue);
+			continue;
+		}
 		attr.type = template[i].type;
 		getattribute(obj, &attr);
 		if (attr.ulValueLen != template[i].ulValueLen ||
 		    memcmp(attr.pValue, template[i].pValue, attr.ulValueLen) != 0)
 			goto fail;
 	}
-	cur_find = 0;
+	if (!logged_in) {
+		if (find_restriction == CKO_PRIVATE_KEY)
+			goto fail;
+		else
+			find_restriction = CKO_PUBLIC_KEY;
+	}
+
+	if (!find_restriction)
+		cur_find = 2;
+	else
+		/* only one key */
+		cur_find = 1;
  fail:
 	return CKR_OK;
 }
@@ -300,13 +317,24 @@ CK_RV
 C_FindObjects(CK_SESSION_HANDLE handle, CK_OBJECT_HANDLE_PTR objs,
 	      CK_ULONG max, CK_ULONG_PTR count)
 {
-	if (max && cur_find == 0) {
-		*count = 1;
-		objs[0] = handle<<1;
+	const int pub_obj = handle << 1;
+	const int priv_obj = pub_obj | 1;
+	if (cur_find > 0 && max >= cur_find) {
+		if (find_restriction == CKO_PRIVATE_KEY) {
+			*count = 1;
+			objs[0] = priv_obj;
+		} else if (find_restriction == CKO_PUBLIC_KEY) {
+			*count = 1;
+			objs[0] = pub_obj;
+		} else {
+			*count = 2;
+			objs[0] = pub_obj;
+			objs[1] = priv_obj;
+		}
 	} else {
 		*count = 0;
 	}
-	cur_find++;
+	cur_find -= *count;
 
 	return CKR_OK;
 }
@@ -334,6 +362,80 @@ C_GetAttributeValue(CK_SESSION_HANDLE handle, CK_OBJECT_HANDLE obj,
 	return CKR_OK;
 }
 
+CK_RV
+C_GetSessionInfo(CK_SESSION_HANDLE handle, CK_SESSION_INFO_PTR info)
+{
+	if (!info)
+		return CKR_ARGUMENTS_BAD;
+	memset(info, 0, sizeof(*info));
+	info->state = logged_in ? CKS_RO_USER_FUNCTIONS : CKS_RO_PUBLIC_SESSION;
+
+	return CKR_OK;
+}
+
+CK_RV
+C_Login(CK_SESSION_HANDLE handle, CK_USER_TYPE type,
+	CK_UTF8CHAR_PTR pin, CK_ULONG pin_len)
+{
+	int rc;
+
+	if (type != CKU_USER)
+		return CKR_ARGUMENTS_BAD;
+	rc = crypto_load_private_key(handle, pin, pin_len);
+	if (rc)
+		return CKR_PIN_INCORRECT;
+	logged_in = 1;
+	return CKR_OK;
+}
+
+CK_RV
+C_GetMechanismList(CK_SLOT_ID slot, CK_MECHANISM_TYPE_PTR mechs,
+		   CK_ULONG_PTR count)
+{
+	if (mechs)
+		mechs[0] = CKM_RSA_PKCS;
+	*count = 1;
+
+	return CKR_OK;
+}
+
+CK_RV
+C_GetMechanismInfo(CK_SLOT_ID slot, CK_MECHANISM_TYPE type,
+		   CK_MECHANISM_INFO_PTR info)
+{
+	if (type != CKM_RSA_PKCS) {
+		fprintf(stderr, "Bad Mechanism: 0x%lx\n", type);
+		return CKR_ARGUMENTS_BAD;
+	}
+	info->ulMinKeySize = 2048;
+	info->ulMaxKeySize = 2048;
+	info->flags = CKF_HW|CKF_ENCRYPT|CKF_DECRYPT;
+
+	return CKR_OK;
+}
+
+CK_RV
+C_SignInit(CK_SESSION_HANDLE handle, CK_MECHANISM_PTR mech,
+	   CK_OBJECT_HANDLE key)
+{
+	if (mech->mechanism != CKM_RSA_PKCS)
+		return CKR_ARGUMENTS_BAD;
+	if ((key & 1) != 1 || key >> 1 != handle)
+		return CKR_ARGUMENTS_BAD;
+
+	return CKR_OK;
+}
+
+CK_RV
+C_Sign(CK_SESSION_HANDLE handle, CK_BYTE_PTR data, CK_ULONG data_len,
+       CK_BYTE_PTR sig, CK_ULONG_PTR sig_len)
+{
+	int sec_num = handle;
+	if (crypto_sign(sec_num, data, data_len, sig, sig_len))
+		return CKR_ARGUMENTS_BAD;
+	return CKR_OK;
+}
+
 static CK_FUNCTION_LIST module_functions = {
 	.C_GetFunctionList = C_GetFunctionList,
 	.C_Initialize = C_Initialize,
@@ -348,4 +450,10 @@ static CK_FUNCTION_LIST module_functions = {
 	.C_FindObjects = C_FindObjects,
 	.C_FindObjectsFinal = C_FindObjectsFinal,
 	.C_GetAttributeValue = C_GetAttributeValue,
+	.C_GetSessionInfo = C_GetSessionInfo,
+	.C_Login = C_Login,
+	.C_GetMechanismList = C_GetMechanismList,
+	.C_GetMechanismInfo = C_GetMechanismInfo,
+	.C_SignInit = C_SignInit,
+	.C_Sign = C_Sign,
 };

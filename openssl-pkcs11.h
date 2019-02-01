@@ -8,9 +8,13 @@
 #define INI_PUBLIC_KEY "public key"
 
 #define CACHE_INT	(-1)
+#define CACHE_PKEY	(-2)
 
 /* crypto.c exported functions */
 int crypto_load_public_key(int sec_num, const char *pub);
+int crypto_load_private_key(int sec_num, const unsigned char *pin, int pin_len);
+int crypto_sign(int sec_num, void *data, unsigned long data_len,
+		void *sig, unsigned long *sig_len);
 
 /* ini.c exported functions */
 void parse_ini_file(void);
@@ -28,8 +32,9 @@ int cache_get_sections(void);
 void cache_load_crypto_keys(void);
 
 /* used only for strings, so length doesn't matter */
-static const char *cache_get_default(const char *section, const char *key,
-				    const char *def)
+static inline const char *cache_get_default(const char *section,
+					    const char *key,
+					    const char *def)
 {
 	const char *val = cache_get(section, key, 0);
 

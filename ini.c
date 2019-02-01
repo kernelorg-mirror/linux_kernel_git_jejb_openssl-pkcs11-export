@@ -25,8 +25,6 @@
 #define BUF_SIZE 4096
 
 static char *conf_buf = NULL;
-static char *addon_buf = NULL;
-static char *section = NULL;
 static ssize_t conf_size;
 static char *read_pos;
 
@@ -135,7 +133,7 @@ void parse_ini_file(void)
 
 	conf_buf = malloc(conf_size + 2);
 	if (!conf_buf) {
-		fprintf(stderr, "failed to allocate %d bytes for con file %s\n",
+		fprintf(stderr, "failed to allocate %ld bytes for con file %s\n",
 			conf_size, config);
 		return;
 	}
