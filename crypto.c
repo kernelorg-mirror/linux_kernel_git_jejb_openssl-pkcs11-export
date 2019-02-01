@@ -55,13 +55,22 @@ populate_rsa(int sec_num, EVP_PKEY *pkey)
 			    (const char *)CKK_RSA, CACHE_INT);
 	/* booleans: only need to add true ones */
 	cache_add_by_secnum(sec_num, "CKA_TOKEN",
-			    (const char *)1, CACHE_INT);
+			    (const char *)(BOOL_FOR_PRIVATE | BOOL_FOR_PUBLIC),
+			    CACHE_INT);
+	cache_add_by_secnum(sec_num, "CKA_PRIVATE",
+			    (const char *)BOOL_FOR_PRIVATE, CACHE_INT);
 	cache_add_by_secnum(sec_num, "CKA_ENCRYPT",
-			    (const char *)1, CACHE_INT);
-	cache_add_by_secnum(sec_num, "CKA_SIGN",
-			    (const char *)1, CACHE_INT);
+			    (const char *)BOOL_FOR_PUBLIC, CACHE_INT);
 	cache_add_by_secnum(sec_num, "CKA_DECRYPT",
-			    (const char *)1, CACHE_INT);
+			    (const char *)BOOL_FOR_PRIVATE, CACHE_INT);
+	cache_add_by_secnum(sec_num, "CKA_SIGN",
+			    (const char *)BOOL_FOR_PRIVATE, CACHE_INT);
+	cache_add_by_secnum(sec_num, "CKA_VERIFY_RECOVER",
+			    (const char *)BOOL_FOR_PUBLIC, CACHE_INT);
+	cache_add_by_secnum(sec_num, "CKA_SENSITIVE",
+			    (const char *)BOOL_FOR_PRIVATE, CACHE_INT);
+	cache_add_by_secnum(sec_num, "CKA_NEVER_EXTRACTABLE",
+			    (const char *)BOOL_FOR_PRIVATE, CACHE_INT);
 
 	RSA_free(rsa);
 }

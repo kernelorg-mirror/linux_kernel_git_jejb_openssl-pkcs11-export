@@ -167,7 +167,8 @@ C_CloseSession(CK_SESSION_HANDLE handle)
 	return CKR_OK;
 }
 
-static void attr_long_from_cache(int sec, CK_ATTRIBUTE_PTR attr, const char *key)
+static void attr_long_from_cache(int sec, CK_ATTRIBUTE_PTR attr,
+				 const char *key, int key_type)
 {
 	int len = 0;
 	const char *value = cache_get_by_secnum(sec, key, &len);
@@ -183,22 +184,28 @@ static void attr_long_from_cache(int sec, CK_ATTRIBUTE_PTR attr, const char *key
 }
 
 static void attr_bool_from_cache(int sec, CK_ATTRIBUTE_PTR attr,
-				 const char *key)
+				 const char *key, int key_type)
 {
 	int len = 0;
-	const char *value = cache_get_by_secnum(sec, key, &len);
+        unsigned long value = (unsigned long)cache_get_by_secnum(sec, key, &len);
 
 	if (len != CACHE_INT) {
 		/* all booleans return false from not found */
-		value = (const char *)0;
+		value = 0;
+	} else 	if (value & key_type) {
+		value = 1;
+	} else {
+		value = 0;
 	}
 
 	if (attr->pValue)
-		*((CK_BYTE *)attr->pValue) = (unsigned long)value;
+		*((CK_BYTE *)attr->pValue) = value;
+
 	attr->ulValueLen = sizeof(CK_BYTE);
 }
 
-static void attr_from_cache(int sec, CK_ATTRIBUTE_PTR attr, const char *key)
+static void attr_from_cache(int sec, CK_ATTRIBUTE_PTR attr, const char *key,
+			    int key_type)
 {
 	int len;
 	const char *value = cache_get_by_secnum(sec, key, &len);
@@ -217,6 +224,7 @@ static void
 getattribute(unsigned long obj, CK_ATTRIBUTE_PTR attr)
 {
 	int sec = obj >> 1;
+	int key_type = (obj & 1) ? BOOL_FOR_PRIVATE : BOOL_FOR_PUBLIC;
 
 	switch (attr->type) {
 	case CKA_CLASS:
@@ -225,7 +233,7 @@ getattribute(unsigned long obj, CK_ATTRIBUTE_PTR attr)
 		attr->ulValueLen = sizeof(CK_OBJECT_CLASS);
 		break;
 	case CKA_ID:
-		attr_from_cache(sec, attr, "id");
+		attr_from_cache(sec, attr, "id", key_type);
 		break;
 	case CKA_LABEL: {
 		const char *val;
@@ -242,9 +250,9 @@ getattribute(unsigned long obj, CK_ATTRIBUTE_PTR attr)
 		break;
 	}
 
-#define X(x, s, f)			\
-	case x:				\
-		f(sec, attr, s);	\
+#define X(x, s, f)				\
+	case x:					\
+		f(sec, attr, s, key_type);	\
 		break
 #define Xa(x) X(x, #x, attr_from_cache)
 #define Xl(x) X(x, #x, attr_long_from_cache)
@@ -260,9 +268,12 @@ getattribute(unsigned long obj, CK_ATTRIBUTE_PTR attr)
 		Xb(CKA_TRUSTED);
 		Xb(CKA_SENSITIVE);
 		Xb(CKA_EXTRACTABLE);
+		Xb(CKA_NEVER_EXTRACTABLE);
 		Xb(CKA_ALWAYS_AUTHENTICATE);
 		Xb(CKA_ENCRYPT);
 		Xb(CKA_VERIFY);
+		Xb(CKA_VERIFY_RECOVER);
+		Xb(CKA_DERIVE);
 		Xb(CKA_PRIVATE);
 	default:
 		attr->ulValueLen = 0;
