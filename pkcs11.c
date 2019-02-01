@@ -152,8 +152,11 @@ CK_RV C_OpenSession(CK_SLOT_ID slot, CK_FLAGS flags, CK_VOID_PTR app,
 		return CKR_ARGUMENTS_BAD;
 	if (slot >  cache_get_sections() - 1)
 		return CKR_ARGUMENTS_BAD;
-	if (session_count)
+	if (session_count > 2) {
+		fprintf(stderr, "token is out of sessions, total=%d\n",
+			session_count);
 		return CKR_SESSION_COUNT;
+	}
 	session_count++;
 	*handle = slot;
 
