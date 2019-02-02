@@ -164,3 +164,23 @@ int crypto_sign(int sec_num, void *data, unsigned long data_len,
 
 	return 0;
 }
+
+int crypto_decrypt(int sec_num, void *enc_data, unsigned long enc_len,
+		   void *data, unsigned long *data_len)
+{
+	EVP_PKEY_CTX *ctx;
+	EVP_PKEY *pkey;
+
+	pkey = (EVP_PKEY *)cache_get_by_secnum(sec_num, "pkey", NULL);
+	if (!pkey) {
+		fprintf(stderr, "crypto_encrypt internal error: no PKEY\n");
+		return -1;
+	}
+	ctx = EVP_PKEY_CTX_new(pkey, NULL);
+	EVP_PKEY_decrypt_init(ctx);
+	EVP_PKEY_CTX_set_rsa_padding(ctx, RSA_PKCS1_PADDING);
+	EVP_PKEY_decrypt(ctx, data, data_len, enc_data, enc_len);
+	EVP_PKEY_CTX_free(ctx);
+
+	return 0;
+}

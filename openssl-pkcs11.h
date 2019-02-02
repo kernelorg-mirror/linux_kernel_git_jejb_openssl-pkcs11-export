@@ -18,6 +18,8 @@ int crypto_load_public_key(int sec_num, const char *pub);
 int crypto_load_private_key(int sec_num, const unsigned char *pin, int pin_len);
 int crypto_sign(int sec_num, void *data, unsigned long data_len,
 		void *sig, unsigned long *sig_len);
+int crypto_decrypt(int sec_num, void *enc_data, unsigned long enc_len,
+		   void *data, unsigned long *data_len);
 
 /* ini.c exported functions */
 void parse_ini_file(void);

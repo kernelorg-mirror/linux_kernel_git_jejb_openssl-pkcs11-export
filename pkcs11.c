@@ -450,6 +450,28 @@ C_Sign(CK_SESSION_HANDLE handle, CK_BYTE_PTR data, CK_ULONG data_len,
 	return CKR_OK;
 }
 
+CK_RV
+C_DecryptInit(CK_SESSION_HANDLE handle, CK_MECHANISM_PTR mech,
+	      CK_OBJECT_HANDLE key)
+{
+	if (mech->mechanism != CKM_RSA_PKCS)
+		return CKR_ARGUMENTS_BAD;
+	if ((key & 1) != 1 || key >> 1 != handle)
+		return CKR_ARGUMENTS_BAD;
+
+	return CKR_OK;
+}
+
+CK_RV
+C_Decrypt(CK_SESSION_HANDLE handle, CK_BYTE_PTR enc_data, CK_ULONG enc_len,
+	  CK_BYTE_PTR data, CK_ULONG_PTR data_len)
+{
+	int sec_num = handle;
+	if (crypto_decrypt(sec_num, enc_data, enc_len, data, data_len))
+		return CKR_ARGUMENTS_BAD;
+	return CKR_OK;
+}
+
 static CK_FUNCTION_LIST module_functions = {
 	.C_GetFunctionList = C_GetFunctionList,
 	.C_Initialize = C_Initialize,
@@ -470,4 +492,6 @@ static CK_FUNCTION_LIST module_functions = {
 	.C_GetMechanismInfo = C_GetMechanismInfo,
 	.C_SignInit = C_SignInit,
 	.C_Sign = C_Sign,
+	.C_DecryptInit = C_DecryptInit,
+	.C_Decrypt = C_Decrypt,
 };
