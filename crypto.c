@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <wordexp.h>
+#include <libiberty.h>
 
 #include <openssl/evp.h>
 #include <openssl/pem.h>
@@ -145,8 +146,7 @@ int crypto_load_private_key(int sec_num, const unsigned char *pin, int pin_len)
 	return 0;
 }
 
-int crypto_sign(int sec_num, void *data, unsigned long data_len,
-		void *sig, unsigned long *sig_len)
+static EVP_PKEY_CTX *get_key(int sec_num)
 {
 	EVP_PKEY_CTX *ctx;
 	EVP_PKEY *pkey;
@@ -154,33 +154,86 @@ int crypto_sign(int sec_num, void *data, unsigned long data_len,
 	pkey = (EVP_PKEY *)cache_get_by_secnum(sec_num, "pkey", NULL);
 	if (!pkey) {
 		fprintf(stderr, "crypto_encrypt internal error: no PKEY\n");
-		return -1;
+		return NULL;
 	}
 	ctx = EVP_PKEY_CTX_new(pkey, NULL);
+
+	return ctx;
+}
+
+static EVP_PKEY_CTX *add_padding(EVP_PKEY_CTX *ctx, CK_MECHANISM_PTR mech)
+{
+	if (mech->mechanism == CKM_RSA_PKCS) {
+		EVP_PKEY_CTX_set_rsa_padding(ctx, RSA_PKCS1_PADDING);
+	} else if (mech->mechanism == CKM_RSA_X_509) {
+		EVP_PKEY_CTX_set_rsa_padding(ctx, RSA_NO_PADDING);
+	} else {
+		fprintf(stderr, "unknown mechanism %ld\n", mech->mechanism);
+		return NULL;
+	}
+
+	return ctx;
+}
+
+void *crypto_sign_init(int sec_num, CK_MECHANISM_PTR mech)
+{
+	EVP_PKEY_CTX *ctx;
+
+	ctx = get_key(sec_num);
 	EVP_PKEY_sign_init(ctx);
-	EVP_PKEY_CTX_set_rsa_padding(ctx, RSA_PKCS1_PADDING);
+	return add_padding(ctx, mech);
+}
+
+int crypto_sign(void *opdata, void *data, unsigned long data_len,
+		void *sig, unsigned long *sig_len)
+{
+	EVP_PKEY_CTX *ctx = opdata;
+
+	if (!sig) {
+		*sig_len = EVP_PKEY_size(EVP_PKEY_CTX_get0_pkey(ctx));
+		return 0;
+	}
+
 	EVP_PKEY_sign(ctx, sig, sig_len, data, data_len);
 	EVP_PKEY_CTX_free(ctx);
 
 	return 0;
 }
 
-int crypto_decrypt(int sec_num, void *enc_data, unsigned long enc_len,
-		   void *data, unsigned long *data_len)
+void *crypto_decrypt_init(int sec_num, CK_MECHANISM_PTR mech)
 {
 	EVP_PKEY_CTX *ctx;
-	EVP_PKEY *pkey;
 
-	pkey = (EVP_PKEY *)cache_get_by_secnum(sec_num, "pkey", NULL);
-	if (!pkey) {
-		fprintf(stderr, "crypto_encrypt internal error: no PKEY\n");
-		return -1;
-	}
-	ctx = EVP_PKEY_CTX_new(pkey, NULL);
+	ctx = get_key(sec_num);
 	EVP_PKEY_decrypt_init(ctx);
-	EVP_PKEY_CTX_set_rsa_padding(ctx, RSA_PKCS1_PADDING);
+	return add_padding(ctx, mech);
+}
+
+int crypto_decrypt(void *opdata, void *enc_data, unsigned long enc_len,
+		   void *data, unsigned long *data_len)
+{
+	EVP_PKEY_CTX *ctx = opdata;
+
+	if (!data) {
+		*data_len = EVP_PKEY_size(EVP_PKEY_CTX_get0_pkey(ctx));
+		return 0;
+	}
+
 	EVP_PKEY_decrypt(ctx, data, data_len, enc_data, enc_len);
 	EVP_PKEY_CTX_free(ctx);
 
 	return 0;
+}
+
+void crypto_fill_mechanism_list(int sec_num, unsigned long *mechs,
+				unsigned long *count)
+{
+	CK_MECHANISM_TYPE types[] = {
+		CKM_RSA_PKCS,
+		CKM_RSA_X_509,
+	};
+
+	*count = ARRAY_SIZE(types);
+	if (mechs)
+		memcpy(mechs, types, sizeof(types));
 }

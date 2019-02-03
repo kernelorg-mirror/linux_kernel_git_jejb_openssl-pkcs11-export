@@ -1,6 +1,8 @@
 #ifndef _OPENSSL_PKCS11_H
 #define _OPENSSL_PKCS11_H
 
+#include <opencryptoki/pkcs11.h>
+
 #define ENV_CONFIG "OPENSSL_PKCS11_CONF"
 #define CONFIG_FILE ".config/openssl-pkcs11/openssl-pkcs11.conf"
 #define GLOBAL_SECTION "global"
@@ -16,10 +18,14 @@
 /* crypto.c exported functions */
 int crypto_load_public_key(int sec_num, const char *pub);
 int crypto_load_private_key(int sec_num, const unsigned char *pin, int pin_len);
-int crypto_sign(int sec_num, void *data, unsigned long data_len,
+void *crypto_sign_init(int sec_num, CK_MECHANISM_PTR mech);
+int crypto_sign(void *opdata, void *data, unsigned long data_len,
 		void *sig, unsigned long *sig_len);
-int crypto_decrypt(int sec_num, void *enc_data, unsigned long enc_len,
+void *crypto_decrypt_init(int sec_num, CK_MECHANISM_PTR mech);
+int crypto_decrypt(void *opdata, void *enc_data, unsigned long enc_len,
 		   void *data, unsigned long *data_len);
+void crypto_fill_mechanism_list(int sec_num, unsigned long *mechs,
+				unsigned long *count);
 
 /* ini.c exported functions */
 void parse_ini_file(void);
