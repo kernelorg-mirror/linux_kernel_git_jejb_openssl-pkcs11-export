@@ -12,10 +12,12 @@
 #include <wordexp.h>
 #include <libiberty.h>
 
+#include <openssl/engine.h>
 #include <openssl/evp.h>
 #include <openssl/pem.h>
 #include <openssl/err.h>
 #include <openssl/rsa.h>
+#include <openssl/ui.h>
 
 #include "openssl-pkcs11.h"
 
@@ -106,12 +108,31 @@ int crypto_load_public_key(int sec_num, const char *pub)
 	return 0;
 }
 
+static int
+ui_reader(UI *ui, UI_STRING *uis)
+{
+	char *pin = UI_get0_user_data(ui);
+
+	if (UI_get_string_type(uis) == UIT_PROMPT) {
+		UI_set_result(ui, uis, pin);
+
+		return 1;
+	}
+	return 0;
+}
+
+int pem_cb (char *buf, int size, int rwflag, void *pin)
+{
+	strncpy(buf, pin, size);
+	return strlen(pin);
+}
+
 int crypto_load_private_key(int sec_num, const unsigned char *pin, int pin_len)
 {
-	FILE *file;
-	EVP_PKEY *pkey;
-	wordexp_t w;
+	EVP_PKEY *pkey = NULL;
+	UI_METHOD *ui;
 	const char *priv = cache_get_by_secnum(sec_num, "private key", NULL);
+	const char *engine = cache_get_by_secnum(sec_num, "engine", NULL);
 
 	if (!priv) {
 		fprintf(stderr, "No 'private key' directive in section '%s'\n",
@@ -119,15 +140,37 @@ int crypto_load_private_key(int sec_num, const unsigned char *pin, int pin_len)
 		return -1;
 	}
 
-	wordexp(priv, &w, 0);
-	file = fopen(w.we_wordv[0], "r");
-	wordfree(&w);
-	if (!file) {
-		fprintf(stderr, "failed to open private key file %s: %s\n",
-			priv, strerror(errno));
+	ui = UI_create_method(PACKAGE_NAME);
+	if (!ui) {
+		fprintf(stderr, "UI creation failed\n");
 		return -1;
 	}
-	pkey = PEM_read_PrivateKey(file, NULL, NULL, NULL);
+	UI_method_set_reader(ui, ui_reader);
+
+	if (engine) {
+		ENGINE *e = ENGINE_by_id(engine);
+		if (!e)
+			goto out;
+		ENGINE_init(e);
+
+		/* cast discards const which is respected by ui_read */
+		pkey = ENGINE_load_private_key(e, priv, ui, (void *)pin);
+		ENGINE_finish(e);
+	} else {
+		FILE *file;
+		wordexp_t w;
+
+		wordexp(priv, &w, 0);
+		file = fopen(w.we_wordv[0], "r");
+		wordfree(&w);
+		if (!file) {
+			fprintf(stderr, "failed to open private key file %s: %s\n",
+				priv, strerror(errno));
+			return -1;
+		}
+		pkey = PEM_read_PrivateKey(file, NULL, pem_cb, (void *)pin);
+	}
+	out:
 	if (!pkey) {
 		fprintf(stderr, "failed to read private key %s:\n", priv);
 		ERR_print_errors_fp(stderr);
