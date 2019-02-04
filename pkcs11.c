@@ -9,8 +9,6 @@
 #include <string.h>
 #include <stdio.h>
 
-#include <opencryptoki/pkcs11.h>
-
 #include "openssl-pkcs11.h"
 
 /* according to PKCS11 attribute values have to be space padded */

@@ -9,6 +9,8 @@ AC_PROG_LIBTOOL
 AC_PROG_LN_S
 
 PKG_CHECK_MODULES([CRYPTO], [libcrypto])
+# OAEP definitions are missing from earlier p11-kit
+PKG_CHECK_MODULES([P11KIT], [p11-kit-1 >= 0.23.3])
 
 AC_ARG_WITH(
 	[pkcs11-dir],

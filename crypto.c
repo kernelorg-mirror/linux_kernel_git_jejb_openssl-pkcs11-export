@@ -17,8 +17,6 @@
 #include <openssl/err.h>
 #include <openssl/rsa.h>
 
-#include <opencryptoki/pkcs11.h>
-
 #include "openssl-pkcs11.h"
 
 static void crypto_add_BN(int sec_num, const char *key, const BIGNUM *value)
@@ -217,7 +215,7 @@ static EVP_PKEY_CTX *add_padding(EVP_PKEY_CTX *ctx, CK_MECHANISM_PTR mech)
 		EVP_PKEY_CTX_set_rsa_mgf1_md(ctx, get_mgf1(p->mgf));
 		EVP_PKEY_CTX_set_rsa_pss_saltlen(ctx, p->sLen);
 	} else if (mech->mechanism == CKM_RSA_PKCS_OAEP) {
-		struct CK_RSA_PKCS_OAEP_PARAMS *p = mech->pParameter;
+		CK_RSA_PKCS_OAEP_PARAMS *p = mech->pParameter;
 
 		if (mech->ulParameterLen != sizeof(*p)) {
 			fprintf(stderr, "OAEP mechanism parameter length %ld != %ld\n",

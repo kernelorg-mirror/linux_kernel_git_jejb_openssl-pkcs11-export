@@ -1,7 +1,15 @@
 #ifndef _OPENSSL_PKCS11_H
 #define _OPENSSL_PKCS11_H
 
-#include <opencryptoki/pkcs11.h>
+#include <p11-kit/pkcs11.h>
+
+/* some versions of p11-kit have a missing OAEP settings */
+#ifndef CKZ_DATA_SPECIFIED
+
+/* PKCS#1 RSA OAEP Encoding Parameter Sources */
+#define CKZ_DATA_SPECIFIED 0x00000001
+
+#endif
 
 #define ENV_CONFIG "OPENSSL_PKCS11_CONF"
 #define CONFIG_FILE ".config/openssl-pkcs11/openssl-pkcs11.conf"
