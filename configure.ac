@@ -29,7 +29,7 @@ AC_DEFINE_UNQUOTED(LIBRARY_VERSION_MINOR, $LIBRARY_VERSION_MINOR)
 
 AC_SUBST(pkcs11_dir)
 
-AC_OUTPUT(Makefile)
+AC_OUTPUT([Makefile tests/Makefile])
 
 cat <<EOF
 

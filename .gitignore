@@ -15,3 +15,10 @@ install-sh
 libtool
 ltmain.sh
 missing
+test-driver
+*.log
+*.trs
+tmp.*
+*.pub
+*.key
+op.conf
