@@ -298,6 +298,7 @@ void *crypto_sign_init(int sec_num, CK_MECHANISM_PTR mech)
 int crypto_sign(void *opdata, void *data, unsigned long data_len,
 		void *sig, unsigned long *sig_len)
 {
+	int ret = 0;
 	EVP_PKEY_CTX *ctx = opdata;
 
 	if (!sig) {
@@ -305,10 +306,13 @@ int crypto_sign(void *opdata, void *data, unsigned long data_len,
 		return 0;
 	}
 
-	EVP_PKEY_sign(ctx, sig, sig_len, data, data_len);
+	if (EVP_PKEY_sign(ctx, sig, sig_len, data, data_len) <= 0) {
+		ERR_print_errors_fp(stderr);
+		ret = -1;
+	}
 	EVP_PKEY_CTX_free(ctx);
 
-	return 0;
+	return ret;
 }
 
 void *crypto_decrypt_init(int sec_num, CK_MECHANISM_PTR mech)
@@ -324,16 +328,20 @@ int crypto_decrypt(void *opdata, void *enc_data, unsigned long enc_len,
 		   void *data, unsigned long *data_len)
 {
 	EVP_PKEY_CTX *ctx = opdata;
+	int ret = 0;
 
 	if (!data) {
 		*data_len = EVP_PKEY_size(EVP_PKEY_CTX_get0_pkey(ctx));
 		return 0;
 	}
 
-	EVP_PKEY_decrypt(ctx, data, data_len, enc_data, enc_len);
+	if (EVP_PKEY_decrypt(ctx, data, data_len, enc_data, enc_len) <= 0) {
+		ERR_print_errors_fp(stderr);
+		ret = -1;
+	}
 	EVP_PKEY_CTX_free(ctx);
 
-	return 0;
+	return ret;
 }
 
 void crypto_fill_mechanism_list(int sec_num, unsigned long *mechs,
