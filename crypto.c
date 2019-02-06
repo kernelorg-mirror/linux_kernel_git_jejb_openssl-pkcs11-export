@@ -254,6 +254,7 @@ static EVP_PKEY_CTX *add_padding(EVP_PKEY_CTX *ctx, CK_MECHANISM_PTR mech)
 				mech->ulParameterLen, sizeof(*p));
 			goto err;
 		}
+		EVP_PKEY_CTX_set_signature_md(ctx, get_hash(p->hashAlg));
 		EVP_PKEY_CTX_set_rsa_padding(ctx, RSA_PKCS1_PSS_PADDING);
 		EVP_PKEY_CTX_set_rsa_mgf1_md(ctx, get_mgf1(p->mgf));
 		EVP_PKEY_CTX_set_rsa_pss_saltlen(ctx, p->sLen);
