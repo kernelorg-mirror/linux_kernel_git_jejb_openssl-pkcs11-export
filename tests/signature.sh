@@ -14,3 +14,13 @@ openssl rsautl -sign -engine pkcs11 -keyform engine -inkey 'pkcs11:manufacturer=
 # check recovery
 openssl rsautl -verify -pubin -inkey key-pass.pub -in tmp.msg -out recover.txt || exit 1
 check_signature
+##
+# PSS
+##
+set -x
+for hash in sha1 sha224 sha256 sha384 sha512; do
+    echo "PSS hash ${hash}"
+    openssl ${hash} -out tmp.md -binary tmp.txt || exit 1
+    openssl pkeyutl -sign -engine pkcs11 -keyform engine -inkey 'pkcs11:manufacturer=openssl-pkcs11;token=key-pass;object=key-pass' -pkeyopt rsa_padding_mode:pss -pkeyopt digest:${hash} -pkeyopt rsa_mgf1_md:${hash} -in tmp.md -out tmp.msg -passin pass:Passw0rd || exit 1
+    openssl pkeyutl -verify -inkey key-pass.pub -pubin -pkeyopt rsa_padding_mode:pss -pkeyopt digest:${hash} -pkeyopt rsa_mgf1_md:${hash} -in tmp.md -sigfile tmp.msg || exit 1
+done
