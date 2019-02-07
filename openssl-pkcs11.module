@@ -1,0 +1,5 @@
+# This is the module for loading configured openssl keys
+# and exporting them as pkcs11 tokens
+#
+
+module: openssl-pkcs11.so

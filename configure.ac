@@ -21,6 +21,7 @@ AC_ARG_WITH(
 if test -z "$pkcs11_dir"; then
 	AC_MSG_ERROR([no pkcs11 directory: either install p11-kit-devel or specify --with-pkcs11-dir])
 fi
+PKG_CHECK_VAR([pkcs11_configs], [p11-kit-1], [p11_module_configs])
 
 LIBRARY_VERSION_MAJOR=`echo $PACKAGE_VERSION|cut -d. -f1`
 AC_DEFINE_UNQUOTED(LIBRARY_VERSION_MAJOR, $LIBRARY_VERSION_MAJOR)
@@ -28,6 +29,7 @@ LIBRARY_VERSION_MINOR=`echo $PACKAGE_VERSION|cut -d. -f2`
 AC_DEFINE_UNQUOTED(LIBRARY_VERSION_MINOR, $LIBRARY_VERSION_MINOR)
 
 AC_SUBST(pkcs11_dir)
+AC_SUBST(pkcs11_configs)
 
 AC_OUTPUT([Makefile tests/Makefile])
 
