@@ -35,5 +35,3 @@ public key = ${srcdir}/key-pass.pub
 private key = ${srcdir}/key-engine.key
 
 EOF
-
-p11tool --list-all 'pkcs11:manufacturer=openssl-pkcs11'
