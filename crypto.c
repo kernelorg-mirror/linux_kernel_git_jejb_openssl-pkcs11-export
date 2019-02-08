@@ -21,7 +21,11 @@
 
 #include "openssl-pkcs11.h"
 
-static void crypto_add_BN(int sec_num, const char *key, const BIGNUM *value)
+/* number of bytes in the serial number */
+#define SERIAL_COUNT	10
+
+static void crypto_add_BN(int sec_num, const char *key, const BIGNUM *value,
+			  EVP_MD_CTX *ctx)
 {
 	int len = BN_num_bytes(value);
 	char *buf;
@@ -31,7 +35,29 @@ static void crypto_add_BN(int sec_num, const char *key, const BIGNUM *value)
 		return;
 
 	BN_bn2bin(value, (unsigned char *)buf);
+	EVP_DigestUpdate(ctx, buf, len);
 	cache_add_by_secnum(sec_num, key, buf, len);
+}
+
+static void
+crypto_add_serial(int sec_num, EVP_MD_CTX *ctx)
+{
+	unsigned char hash[SHA256_DIGEST_LENGTH];
+	char *serial;
+	int i;
+
+	EVP_DigestFinal(ctx, hash, NULL);
+	EVP_MD_CTX_destroy(ctx);
+	if (cache_get_by_secnum(sec_num, "serial", NULL))
+		/* the user supplied a serial, don't override */
+		return;
+
+	/* two chars per byte plus trailing zero */
+	serial = malloc(SERIAL_COUNT*2 + 1);
+	for (i = 0; i < SERIAL_COUNT; i++)
+		snprintf(&serial[i*2], 3, "%02x", hash[i]);
+	cache_add_by_secnum(sec_num, "serial", serial, 0);
+	fprintf(stderr, "SETTING SERIAL TO '%s\n", serial);
 }
 
 static void
@@ -40,7 +66,7 @@ populate_rsa(int sec_num, EVP_PKEY *pkey)
 	RSA *rsa = EVP_PKEY_get1_RSA(pkey);
 	unsigned long size = RSA_size(rsa);
 	const BIGNUM *n, *e;
-
+	EVP_MD_CTX *ctx;
 
 #if OPENSSL_VERSION_NUMBER < 0x10100000
 	n = rsa->n;
@@ -48,8 +74,12 @@ populate_rsa(int sec_num, EVP_PKEY *pkey)
 #else
 	RSA_get0_key(rsa, &n, &e, NULL);
 #endif
-	crypto_add_BN(sec_num, "CKA_PUBLIC_EXPONENT", e);
-	crypto_add_BN(sec_num, "CKA_MODULUS", n);
+	ctx = EVP_MD_CTX_create();
+	EVP_DigestInit(ctx, EVP_sha256());
+
+	crypto_add_BN(sec_num, "CKA_PUBLIC_EXPONENT", e, ctx);
+	crypto_add_BN(sec_num, "CKA_MODULUS", n, ctx);
+	crypto_add_serial(sec_num, ctx);
 	cache_add_by_secnum(sec_num, "CKA_MODULUS_BITS",
 			    (const char *)size, CACHE_INT);
 	cache_add_by_secnum(sec_num, "CKA_KEY_TYPE",

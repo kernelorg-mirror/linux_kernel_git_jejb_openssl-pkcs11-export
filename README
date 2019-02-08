@@ -59,6 +59,13 @@ And the following are optional and add to the token parameters
 id = <id>
 label = <label>
 
+Optional parameters are
+
+serial = <serial number>
+
+If you don't fill this in the serial number will be a hex string of
+the first 10 bytes of the sha256 sum of the public key.
+
 And finally, if your key is rooted in an openssl engine you need to
 add this optional parameter:
 

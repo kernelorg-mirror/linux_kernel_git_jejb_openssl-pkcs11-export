@@ -97,7 +97,7 @@ C_GetSlotList(CK_BBOOL present, CK_SLOT_ID_PTR list, CK_ULONG_PTR count)
 CK_RV
 C_GetTokenInfo(CK_SLOT_ID slot, CK_TOKEN_INFO_PTR info)
 {
-	const char *section;
+	const char *section, *serial;
 	int count = cache_get_sections();
 
 	if (!info)
@@ -107,10 +107,12 @@ C_GetTokenInfo(CK_SLOT_ID slot, CK_TOKEN_INFO_PTR info)
 
 	memset(info, 0, sizeof(*info));
 	section = cache_get_section(slot);
+	serial = cache_get_by_secnum(slot, "serial", NULL);
 
 	ATTRIB(info->manufacturerID, PACKAGE_NAME);
 	ATTRIB(info->model, PACKAGE_VERSION);
 	ATTRIB(info->label, section);
+	ATTRIB(info->serialNumber, serial);
 
 	info->flags = CKF_LOGIN_REQUIRED|CKF_TOKEN_INITIALIZED|CKF_USER_PIN_INITIALIZED;
 
