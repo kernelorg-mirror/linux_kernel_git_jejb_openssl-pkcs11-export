@@ -1,3 +1,9 @@
+cat > ${OPENSSL_PKCS11_CONF} <<EOF
+# test token config
+manufacturer id = test token
+library description = set of tokens used for testing pkcs11 openssl
+
+EOF
 # generate two keys, one with a password and one without and create
 # a config file for them
 openssl genrsa 2048 > key-nopass.key || exit 1
@@ -13,11 +19,7 @@ sed 's/ENCRYPTED PRIVATE KEY/TEST ENGINE PRIVATE KEY/' < tmp.key > key-engine.ke
 ##
 # now create a config file naming the two keys
 ##
-cat > ${OPENSSL_PKCS11_CONF} <<EOF
-# test token config
-manufacturer id = test token
-library description = set of tokens used for testing pkcs11 openssl
-
+cat >> ${OPENSSL_PKCS11_CONF} <<EOF
 [key-pass]
 id = key1
 public key = ${srcdir}/key-pass.pub

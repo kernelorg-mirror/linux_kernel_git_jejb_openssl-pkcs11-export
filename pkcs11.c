@@ -85,12 +85,20 @@ C_GetSlotList(CK_BBOOL present, CK_SLOT_ID_PTR list, CK_ULONG_PTR count)
 {
 	int c = cache_get_sections(), i;
 
+	if (c == 0 || c == 1) {
+		/* no slots can cause a failure so we need to pretend
+		 * to have at least one */
+		if (list)
+			*list = 0;
+		*count = 1;
+
+		return CKR_OK;
+	}
 	if (list)
 		for (i = 1; i < c; i++)
 			*list++ = i;
 	if (count)
 		*count = c - 1;
-
 	return CKR_OK;
 }
 
@@ -102,10 +110,13 @@ C_GetTokenInfo(CK_SLOT_ID slot, CK_TOKEN_INFO_PTR info)
 
 	if (!info)
 		return CKR_ARGUMENTS_BAD;
-	if (slot < 1 || slot > count)
+	memset(info, 0, sizeof(*info));
+	if (slot < 1) {
+		/* pretend slot is empty */
+		return CKR_OK;
+	} else if (slot > count)
 		return CKR_ARGUMENTS_BAD;
 
-	memset(info, 0, sizeof(*info));
 	section = cache_get_section(slot);
 	serial = cache_get_by_secnum(slot, "serial", NULL);
 

@@ -300,8 +300,8 @@ static EVP_PKEY_CTX *add_padding(EVP_PKEY_CTX *ctx, CK_MECHANISM_PTR mech)
 		EVP_PKEY_CTX_set_rsa_oaep_md(ctx, get_hash(p->hashAlg));
 		EVP_PKEY_CTX_set_rsa_mgf1_md(ctx, get_mgf1(p->mgf));
 		if (p->source & CKZ_DATA_SPECIFIED) {
-			void *l = OPENSSL_memdup(p->pSourceData,
-						 p->ulSourceDataLen);
+			void *l = BUF_memdup(p->pSourceData,
+					     p->ulSourceDataLen);
 
 			EVP_PKEY_CTX_set0_rsa_oaep_label(ctx, l,
 							 p->ulSourceDataLen);
