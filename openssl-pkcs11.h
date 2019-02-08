@@ -63,4 +63,12 @@ static inline const char *cache_get_default(const char *section,
 	return val;
 }
 
+#ifndef HAVE_REALLOCARRAY
+#include <stdlib.h>
+static inline void *reallocarray(void *ptr, size_t nmemb, size_t size)
+{
+	return realloc(ptr, nmemb * size);
+}
+#endif
+
 #endif
