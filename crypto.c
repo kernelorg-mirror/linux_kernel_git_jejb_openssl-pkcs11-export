@@ -57,7 +57,6 @@ crypto_add_serial(int sec_num, EVP_MD_CTX *ctx)
 	for (i = 0; i < SERIAL_COUNT; i++)
 		snprintf(&serial[i*2], 3, "%02x", hash[i]);
 	cache_add_by_secnum(sec_num, "serial", serial, 0);
-	fprintf(stderr, "SETTING SERIAL TO '%s\n", serial);
 }
 
 static void
