@@ -106,9 +106,9 @@ void parse_ini_file(void)
 
 	config[0] = '\0';
 	if (conf) {
-		strncpy(config, conf, sizeof(config));
+		strncpy(config, conf, sizeof(config) - 1);
 	} else {
-		strncpy(config, home, sizeof(config));
+		strncpy(config, home, sizeof(config) - 1);
 		strcat(config, "/");
 		strcat(config, CONFIG_FILE);
 	}
