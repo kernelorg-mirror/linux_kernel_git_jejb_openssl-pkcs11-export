@@ -280,7 +280,7 @@ static EVP_PKEY_CTX *add_padding(EVP_PKEY_CTX *ctx, CK_MECHANISM_PTR mech)
 
 		if (mech->ulParameterLen != sizeof(*p)) {
 			fprintf(stderr, "PSS mechanism parameter length %ld != %ld\n",
-				mech->ulParameterLen, sizeof(*p));
+				mech->ulParameterLen, (long)sizeof(*p));
 			goto err;
 		}
 		EVP_PKEY_CTX_set_signature_md(ctx, get_hash(p->hashAlg));
@@ -292,7 +292,7 @@ static EVP_PKEY_CTX *add_padding(EVP_PKEY_CTX *ctx, CK_MECHANISM_PTR mech)
 
 		if (mech->ulParameterLen != sizeof(*p)) {
 			fprintf(stderr, "OAEP mechanism parameter length %ld != %ld\n",
-				mech->ulParameterLen, sizeof(*p));
+				mech->ulParameterLen, (long)sizeof(*p));
 			goto err;
 		}
 		EVP_PKEY_CTX_set_rsa_padding(ctx, RSA_PKCS1_OAEP_PADDING);
@@ -330,16 +330,19 @@ int crypto_sign(void *opdata, void *data, unsigned long data_len,
 {
 	int ret = 0;
 	EVP_PKEY_CTX *ctx = opdata;
+	size_t len;
 
 	if (!sig) {
 		*sig_len = EVP_PKEY_size(EVP_PKEY_CTX_get0_pkey(ctx));
 		return 0;
 	}
 
-	if (EVP_PKEY_sign(ctx, sig, sig_len, data, data_len) <= 0) {
+	if (EVP_PKEY_sign(ctx, sig, &len, data, data_len) <= 0) {
 		ERR_print_errors_fp(stderr);
 		ret = -1;
 	}
+	if (sig_len)
+		*sig_len = len;
 	EVP_PKEY_CTX_free(ctx);
 
 	return ret;
@@ -359,16 +362,19 @@ int crypto_decrypt(void *opdata, void *enc_data, unsigned long enc_len,
 {
 	EVP_PKEY_CTX *ctx = opdata;
 	int ret = 0;
+	size_t len;
 
 	if (!data) {
 		*data_len = EVP_PKEY_size(EVP_PKEY_CTX_get0_pkey(ctx));
 		return 0;
 	}
 
-	if (EVP_PKEY_decrypt(ctx, data, data_len, enc_data, enc_len) <= 0) {
+	if (EVP_PKEY_decrypt(ctx, data, &len, enc_data, enc_len) <= 0) {
 		ERR_print_errors_fp(stderr);
 		ret = -1;
 	}
+	if (data_len)
+		*data_len = len;
 	EVP_PKEY_CTX_free(ctx);
 
 	return ret;

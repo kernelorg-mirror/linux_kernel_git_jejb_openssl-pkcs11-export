@@ -133,8 +133,8 @@ void parse_ini_file(void)
 
 	conf_buf = malloc(conf_size + 2);
 	if (!conf_buf) {
-		fprintf(stderr, "failed to allocate %ld bytes for con file %s\n",
-			conf_size, config);
+		fprintf(stderr, "failed to allocate %d bytes for con file %s\n",
+			(int)conf_size, config);
 		return;
 	}
 
