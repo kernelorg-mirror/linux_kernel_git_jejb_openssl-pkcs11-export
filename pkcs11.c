@@ -181,6 +181,13 @@ C_CloseSession(CK_SESSION_HANDLE handle)
 	return CKR_OK;
 }
 
+CK_RV
+C_CloseAllSessions(CK_SLOT_ID slot)
+{
+	session_count = 0;
+	return CKR_OK;
+}
+
 static void attr_long_from_cache(int sec, CK_ATTRIBUTE_PTR attr,
 				 const char *key, int key_type)
 {
@@ -491,6 +498,7 @@ static CK_FUNCTION_LIST module_functions = {
 	.C_GetSlotInfo = C_GetSlotInfo,
 	.C_OpenSession = C_OpenSession,
 	.C_CloseSession = C_CloseSession,
+	.C_CloseAllSessions = C_CloseAllSessions,
 	.C_FindObjectsInit = C_FindObjectsInit,
 	.C_FindObjects = C_FindObjects,
 	.C_FindObjectsFinal = C_FindObjectsFinal,
