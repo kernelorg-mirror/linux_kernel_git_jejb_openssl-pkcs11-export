@@ -488,6 +488,57 @@ C_Decrypt(CK_SESSION_HANDLE handle, CK_BYTE_PTR enc_data, CK_ULONG enc_len,
 	return CKR_OK;
 }
 
+#define F(X)					\
+static CK_RV U_##X(void)				\
+{							\
+	fprintf(stderr, "Unimplemented: " #X "\n");	\
+	return CKR_FUNCTION_NOT_SUPPORTED;		\
+}
+
+#define U(X)						\
+	.X = (CK_##X)U_##X
+
+F(C_DecryptDigestUpdate)
+F(C_DecryptFinal)
+F(C_DecryptUpdate)
+F(C_DecryptVerifyUpdate)
+F(C_DeriveKey)
+F(C_DestroyObject)
+F(C_Digest)
+F(C_DigestEncryptUpdate)
+F(C_DigestFinal)
+F(C_DigestInit)
+F(C_DigestKey)
+F(C_DigestUpdate)
+F(C_Encrypt)
+F(C_EncryptFinal)
+F(C_EncryptInit)
+F(C_EncryptUpdate)
+F(C_GenerateKey)
+F(C_GenerateKeyPair)
+F(C_GenerateRandom)
+F(C_GetFunctionStatus)
+F(C_GetObjectSize)
+F(C_GetOperationState)
+F(C_InitPIN)
+F(C_Logout)
+F(C_SeedRandom)
+F(C_SetOperationState)
+F(C_SetPIN)
+F(C_SignEncryptUpdate)
+F(C_SignFinal)
+F(C_SignRecover)
+F(C_SignRecoverInit)
+F(C_SignUpdate)
+F(C_UnwrapKey)
+F(C_Verify)
+F(C_VerifyFinal)
+F(C_VerifyInit)
+F(C_VerifyRecover)
+F(C_VerifyRecoverInit)
+F(C_VerifyUpdate)
+F(C_WrapKey)
+
 static CK_FUNCTION_LIST module_functions = {
 	.C_GetFunctionList = C_GetFunctionList,
 	.C_Initialize = C_Initialize,
@@ -511,4 +562,44 @@ static CK_FUNCTION_LIST module_functions = {
 	.C_Sign = C_Sign,
 	.C_DecryptInit = C_DecryptInit,
 	.C_Decrypt = C_Decrypt,
+	U(C_DecryptDigestUpdate),
+	U(C_DecryptFinal),
+	U(C_DecryptUpdate),
+	U(C_DecryptVerifyUpdate),
+	U(C_DeriveKey),
+	U(C_DestroyObject),
+	U(C_Digest),
+	U(C_DigestEncryptUpdate),
+	U(C_DigestFinal),
+	U(C_DigestInit),
+	U(C_DigestKey),
+	U(C_DigestUpdate),
+	U(C_Encrypt),
+	U(C_EncryptFinal),
+	U(C_EncryptInit),
+	U(C_EncryptUpdate),
+	U(C_GenerateKey),
+	U(C_GenerateKeyPair),
+	U(C_GenerateRandom),
+	U(C_GetFunctionStatus),
+	U(C_GetObjectSize),
+	U(C_GetOperationState),
+	U(C_InitPIN),
+	U(C_Logout),
+	U(C_SeedRandom),
+	U(C_SetOperationState),
+	U(C_SetPIN),
+	U(C_SignEncryptUpdate),
+	U(C_SignFinal),
+	U(C_SignRecover),
+	U(C_SignRecoverInit),
+	U(C_SignUpdate),
+	U(C_UnwrapKey),
+	U(C_Verify),
+	U(C_VerifyFinal),
+	U(C_VerifyInit),
+	U(C_VerifyRecover),
+	U(C_VerifyRecoverInit),
+	U(C_VerifyUpdate),
+	U(C_WrapKey),
 };
