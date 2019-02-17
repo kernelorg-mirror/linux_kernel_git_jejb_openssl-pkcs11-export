@@ -540,6 +540,10 @@ F(C_VerifyUpdate)
 F(C_WrapKey)
 
 static CK_FUNCTION_LIST module_functions = {
+	.version = (CK_VERSION) {
+		.major = LIBRARY_VERSION_MAJOR,
+		.minor = LIBRARY_VERSION_MINOR,
+	},
 	.C_GetFunctionList = C_GetFunctionList,
 	.C_Initialize = C_Initialize,
 	.C_Finalize = C_Finalize,
