@@ -17,7 +17,6 @@ check_signature
 ##
 # PSS
 ##
-set -x
 for hash in sha1 sha224 sha256 sha384 sha512; do
     echo "PSS hash ${hash}"
     openssl ${hash} -out tmp.md -binary tmp.txt || exit 1

@@ -342,6 +342,9 @@ int crypto_sign(void *opdata, void *data, unsigned long data_len,
 	EVP_PKEY_CTX *ctx = opdata;
 	size_t len;
 
+	if (sig_len)
+		len = *sig_len;
+
 	if (!sig) {
 		*sig_len = EVP_PKEY_size(EVP_PKEY_CTX_get0_pkey(ctx));
 		return 0;
@@ -373,6 +376,9 @@ int crypto_decrypt(void *opdata, void *enc_data, unsigned long enc_len,
 	EVP_PKEY_CTX *ctx = opdata;
 	int ret = 0;
 	size_t len;
+
+	if (data_len)
+		len = *data_len;
 
 	if (!data) {
 		*data_len = EVP_PKEY_size(EVP_PKEY_CTX_get0_pkey(ctx));
