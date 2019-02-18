@@ -221,6 +221,11 @@ void crypto_free_private_key(int sec_num)
 	cache_add_by_secnum(sec_num, "pkey", NULL, CACHE_PKEY);
 }
 
+void crypto_cache_free_pkey(void *pkey)
+{
+	EVP_PKEY_free(pkey);
+}
+
 static EVP_PKEY_CTX *get_key(int sec_num)
 {
 	EVP_PKEY_CTX *ctx;

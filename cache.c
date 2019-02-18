@@ -106,6 +106,9 @@ static void cache_add_internal(struct s_s *s_s, const char *key,
 	struct kv *kv = kv_get_alloc(s_s, key);
 	if (!kv)
 		return;
+	if (kv->value && kv->len == CACHE_PKEY)
+		/* discard const */
+		crypto_cache_free_pkey((void *)kv->value);
 	if (len == 0)
 		len = strlen(value);
 
