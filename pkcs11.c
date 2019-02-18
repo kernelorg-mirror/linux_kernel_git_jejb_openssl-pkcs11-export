@@ -317,8 +317,23 @@ getattribute(unsigned long obj, CK_ATTRIBUTE_PTR attr)
 	}
 }
 
-static int cur_find = -1;
-CK_OBJECT_CLASS find_restriction = 0;
+static void set_find(CK_SESSION_HANDLE handle, int cur_find,
+		     CK_OBJECT_CLASS find_restriction)
+{
+	cache_add_by_secnum(handle, "cur_find",
+			    (const char *)(unsigned long)cur_find, CACHE_INT);
+	cache_add_by_secnum(handle, "find_restriction",
+			    (const char *)(unsigned long)find_restriction,
+			    CACHE_INT);
+}
+
+static void get_find(CK_SESSION_HANDLE handle, int *cur_find,
+		     CK_OBJECT_CLASS *find_restriction)
+{
+	*cur_find = (int)(long)cache_get_by_secnum(handle, "cur_find", NULL);
+	*find_restriction = (CK_OBJECT_CLASS)(long)
+		cache_get_by_secnum(handle, "find_restriction", NULL);
+}
 
 CK_RV
 C_FindObjectsInit(CK_SESSION_HANDLE handle, CK_ATTRIBUTE_PTR template,
@@ -328,10 +343,13 @@ C_FindObjectsInit(CK_SESSION_HANDLE handle, CK_ATTRIBUTE_PTR template,
 	CK_ATTRIBUTE attr;
 	char *buf[1024];
 	const int obj = handle<<1; /* only look up public attributes */
+	int cur_find = -1;
+	CK_OBJECT_CLASS find_restriction = 0;
+
+	if (!session_init(handle))
+		return CKR_SESSION_HANDLE_INVALID;
 
 	attr.pValue = buf;
-	cur_find = -1;
-	find_restriction = 0;
 
 	for (i = 0; i < count; i++) {
 		if (template[i].type == CKA_CLASS) {
@@ -357,6 +375,8 @@ C_FindObjectsInit(CK_SESSION_HANDLE handle, CK_ATTRIBUTE_PTR template,
 		/* only one key */
 		cur_find = 1;
  fail:
+	set_find(handle, cur_find, find_restriction);
+
 	return CKR_OK;
 }
 
@@ -366,6 +386,11 @@ C_FindObjects(CK_SESSION_HANDLE handle, CK_OBJECT_HANDLE_PTR objs,
 {
 	const int pub_obj = handle << 1;
 	const int priv_obj = pub_obj | 1;
+	int cur_find;
+	CK_OBJECT_CLASS find_restriction;
+
+	get_find(handle, &cur_find, &find_restriction);
+
 	if (cur_find > 0 && max >= cur_find) {
 		if (find_restriction == CKO_PRIVATE_KEY) {
 			*count = 1;
@@ -383,13 +408,16 @@ C_FindObjects(CK_SESSION_HANDLE handle, CK_OBJECT_HANDLE_PTR objs,
 	}
 	cur_find -= *count;
 
+	set_find(handle, cur_find, find_restriction);
+
 	return CKR_OK;
 }
 
 CK_RV
 C_FindObjectsFinal(CK_SESSION_HANDLE handle)
 {
-	cur_find = -1;
+	set_find(handle, -1, 0);
+
 	return CKR_OK;
 }
 
