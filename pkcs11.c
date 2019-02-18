@@ -421,6 +421,15 @@ C_Login(CK_SESSION_HANDLE handle, CK_USER_TYPE type,
 }
 
 CK_RV
+C_Logout(CK_SESSION_HANDLE handle)
+{
+	crypto_free_private_key(handle);
+	logged_in = 0;
+
+	return CKR_OK;
+}
+
+CK_RV
 C_GetMechanismList(CK_SLOT_ID slot, CK_MECHANISM_TYPE_PTR mechs,
 		   CK_ULONG_PTR count)
 {
@@ -521,7 +530,6 @@ F(C_GetFunctionStatus)
 F(C_GetObjectSize)
 F(C_GetOperationState)
 F(C_InitPIN)
-F(C_Logout)
 F(C_SeedRandom)
 F(C_SetOperationState)
 F(C_SetPIN)
@@ -560,6 +568,7 @@ static CK_FUNCTION_LIST module_functions = {
 	.C_GetAttributeValue = C_GetAttributeValue,
 	.C_GetSessionInfo = C_GetSessionInfo,
 	.C_Login = C_Login,
+	.C_Logout = C_Logout,
 	.C_GetMechanismList = C_GetMechanismList,
 	.C_GetMechanismInfo = C_GetMechanismInfo,
 	.C_SignInit = C_SignInit,
@@ -589,7 +598,6 @@ static CK_FUNCTION_LIST module_functions = {
 	U(C_GetObjectSize),
 	U(C_GetOperationState),
 	U(C_InitPIN),
-	U(C_Logout),
 	U(C_SeedRandom),
 	U(C_SetOperationState),
 	U(C_SetPIN),
