@@ -318,6 +318,8 @@ getattribute(unsigned long obj, CK_ATTRIBUTE_PTR attr)
 		Xb(CKA_VERIFY_RECOVER);
 		Xb(CKA_DERIVE);
 		Xb(CKA_PRIVATE);
+		Xb(CKA_SIGN);
+		Xb(CKA_DECRYPT);
 	default:
 		attr->ulValueLen = 0;
 		break;
