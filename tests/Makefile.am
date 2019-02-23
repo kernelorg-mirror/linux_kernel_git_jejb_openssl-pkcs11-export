@@ -1,7 +1,8 @@
 TESTS = init.sh \
 	encryption.sh \
 	signature.sh \
-	engine.sh
+	engine.sh \
+	p11tool_checks.sh
 
 AM_TESTS_ENVIRONMENT = OPENSSL_PKCS11_CONF=$(abs_srcdir)/op.conf; \
 	srcdir=$(abs_srcdir); \
