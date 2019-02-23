@@ -168,14 +168,17 @@ static int logged_in(CK_SESSION_HANDLE handle)
 CK_RV C_OpenSession(CK_SLOT_ID slot, CK_FLAGS flags, CK_VOID_PTR app,
 		    CK_NOTIFY notify, CK_SESSION_HANDLE_PTR handle)
 {
+	int init;
+
 	if (!handle)
 		return CKR_ARGUMENTS_BAD;
 	if (slot >  cache_get_sections() - 1)
 		return CKR_ARGUMENTS_BAD;
-	if (session_init(slot))
-		return CKR_SESSION_COUNT;
+	init = session_init(slot);
 
-	cache_add_by_secnum(slot, "session_init", (const char *)1, CACHE_INT);
+	init++;
+	cache_add_by_secnum(slot, "session_init", (const char *)(long)init,
+			    CACHE_INT);
 	*handle = slot;
 
 	return CKR_OK;
@@ -184,9 +187,13 @@ CK_RV C_OpenSession(CK_SLOT_ID slot, CK_FLAGS flags, CK_VOID_PTR app,
 CK_RV
 C_CloseSession(CK_SESSION_HANDLE handle)
 {
-	if (!session_init(handle))
+	int init = session_init(handle);
+
+	if (!init)
 		return CKR_SESSION_HANDLE_INVALID;
-	cache_add_by_secnum(handle, "session_init", (const char *)0, CACHE_INT);
+	--init;
+	cache_add_by_secnum(handle, "session_init", (const char *)(long)init,
+		CACHE_INT);
 
 	return CKR_OK;
 }
