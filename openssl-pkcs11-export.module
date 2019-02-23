@@ -2,4 +2,4 @@
 # and exporting them as pkcs11 tokens
 #
 
-module: openssl-pkcs11.so
+module: openssl-pkcs11-export.so

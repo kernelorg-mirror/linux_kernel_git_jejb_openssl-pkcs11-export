@@ -13,4 +13,4 @@ pkcs11		= pkcs11_section
 dynamic_path	= $ENV::srcdir/.libs/testengine.so
 
 [pkcs11_section]
-MODULE_PATH	= $ENV::srcdir/../.libs/openssl-pkcs11.so
+MODULE_PATH	= $ENV::srcdir/../.libs/openssl-pkcs11-export.so
