@@ -162,6 +162,12 @@ int crypto_load_private_key(int sec_num, const unsigned char *pin, int pin_len)
 	UI_METHOD *ui;
 	const char *priv = cache_get_by_secnum(sec_num, "private key", NULL);
 	const char *engine = cache_get_by_secnum(sec_num, "engine", NULL);
+	char auth[256];
+
+	/* pkcs11 pins may not be NULL terminated, but openssl expects
+	 * its passwords to be */
+	memcpy(auth, pin, pin_len);
+	auth[pin_len] = '\0';
 
 	if (!priv) {
 		fprintf(stderr, "No 'private key' directive in section '%s'\n",
@@ -183,7 +189,7 @@ int crypto_load_private_key(int sec_num, const unsigned char *pin, int pin_len)
 		ENGINE_init(e);
 
 		/* cast discards const which is respected by ui_read */
-		pkey = ENGINE_load_private_key(e, priv, ui, (void *)pin);
+		pkey = ENGINE_load_private_key(e, priv, ui, (void *)auth);
 		ENGINE_finish(e);
 	} else {
 		FILE *file;
@@ -197,7 +203,7 @@ int crypto_load_private_key(int sec_num, const unsigned char *pin, int pin_len)
 				priv, strerror(errno));
 			return -1;
 		}
-		pkey = PEM_read_PrivateKey(file, NULL, pem_cb, (void *)pin);
+		pkey = PEM_read_PrivateKey(file, NULL, pem_cb, (void *)auth);
 	}
 	out:
 	if (!pkey) {
