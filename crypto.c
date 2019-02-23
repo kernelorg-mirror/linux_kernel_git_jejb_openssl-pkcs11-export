@@ -396,17 +396,36 @@ int crypto_decrypt(void *opdata, void *enc_data, unsigned long enc_len,
 	return ret;
 }
 
+static CK_MECHANISM_TYPE mechanism_types[] = {
+	CKM_RSA_PKCS,
+	CKM_RSA_X_509,
+	CKM_RSA_PKCS_PSS,
+	CKM_RSA_PKCS_OAEP,
+};
+
 void crypto_fill_mechanism_list(int sec_num, unsigned long *mechs,
 				unsigned long *count)
 {
-	CK_MECHANISM_TYPE types[] = {
-		CKM_RSA_PKCS,
-		CKM_RSA_X_509,
-		CKM_RSA_PKCS_PSS,
-		CKM_RSA_PKCS_OAEP,
-	};
-
-	*count = ARRAY_SIZE(types);
+	*count = ARRAY_SIZE(mechanism_types);
 	if (mechs)
-		memcpy(mechs, types, sizeof(types));
+		memcpy(mechs, mechanism_types, sizeof(mechanism_types));
+}
+
+int crypto_check_mechanism(int sec_num, CK_MECHANISM_TYPE mech,
+			   CK_MECHANISM_INFO_PTR info)
+{
+	int i, found = 0;
+
+	for (i = 0; i < ARRAY_SIZE(mechanism_types); i++)
+		if (mech == mechanism_types[i])
+			found = 1;
+
+	if (!found)
+		return 0;
+
+	info->ulMinKeySize = 2048;
+	info->ulMaxKeySize = 2048;
+	info->flags = CKF_HW|CKF_ENCRYPT|CKF_DECRYPT;
+
+	return 1;
 }

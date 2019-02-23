@@ -494,14 +494,10 @@ CK_RV
 C_GetMechanismInfo(CK_SLOT_ID slot, CK_MECHANISM_TYPE type,
 		   CK_MECHANISM_INFO_PTR info)
 {
-	if (type != CKM_RSA_PKCS) {
+	if (!crypto_check_mechanism(slot, type, info)) {
 		fprintf(stderr, "Bad Mechanism: 0x%lx\n", type);
 		return CKR_ARGUMENTS_BAD;
 	}
-	info->ulMinKeySize = 2048;
-	info->ulMaxKeySize = 2048;
-	info->flags = CKF_HW|CKF_ENCRYPT|CKF_DECRYPT;
-
 	return CKR_OK;
 }
 

@@ -36,6 +36,8 @@ int crypto_decrypt(void *opdata, void *enc_data, unsigned long enc_len,
 		   void *data, unsigned long *data_len);
 void crypto_fill_mechanism_list(int sec_num, unsigned long *mechs,
 				unsigned long *count);
+int crypto_check_mechanism(int sec_num, CK_MECHANISM_TYPE mech,
+			   CK_MECHANISM_INFO_PTR info);
 
 /* ini.c exported functions */
 void parse_ini_file(void);
