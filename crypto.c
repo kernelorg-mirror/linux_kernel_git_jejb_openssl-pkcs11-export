@@ -10,7 +10,6 @@
 #include <stdio.h>
 #include <string.h>
 #include <wordexp.h>
-#include <libiberty.h>
 
 #include <openssl/engine.h>
 #include <openssl/evp.h>
@@ -20,6 +19,8 @@
 #include <openssl/ui.h>
 
 #include "openssl-pkcs11.h"
+
+#define ARRAY_SIZE(a) (sizeof (a) / sizeof ((a)[0]))
 
 /* number of bytes in the serial number */
 #define SERIAL_COUNT	10
