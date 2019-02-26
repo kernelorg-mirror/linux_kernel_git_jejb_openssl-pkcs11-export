@@ -29,7 +29,7 @@ int crypto_load_private_key(int sec_num, const unsigned char *pin, int pin_len);
 void crypto_free_private_key(int sec_num);
 void crypto_cache_free_pkey(void *pkey);
 void *crypto_sign_init(int sec_num, CK_MECHANISM_PTR mech);
-int crypto_sign(void *opdata, void *data, unsigned long data_len,
+int crypto_sign(int sec_num, void *opdata, void *data, unsigned long data_len,
 		void *sig, unsigned long *sig_len);
 void *crypto_decrypt_init(int sec_num, CK_MECHANISM_PTR mech);
 int crypto_decrypt(void *opdata, void *enc_data, unsigned long enc_len,

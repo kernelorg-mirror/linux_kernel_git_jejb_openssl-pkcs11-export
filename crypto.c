@@ -94,9 +94,14 @@ int crypto_load_public_key(int sec_num, const char *pub)
 	}
 
 	populate_global(sec_num);
-	if (EVP_PKEY_type(EVP_PKEY_id(pkey)) == EVP_PKEY_RSA) {
+	switch (EVP_PKEY_type(EVP_PKEY_id(pkey))) {
+	case EVP_PKEY_RSA:
 		crypto_rsa_populate(sec_num, pkey);
-	} else {
+		break;
+	case EVP_PKEY_EC:
+		crypto_ec_populate(sec_num, pkey);
+		break;
+	default:
 		fprintf(stderr, "Unknown key type\n");
 		return -1;
 	}
@@ -179,7 +184,8 @@ int crypto_load_private_key(int sec_num, const unsigned char *pin, int pin_len)
 		return -1;
 	}
 
-	if (EVP_PKEY_type(EVP_PKEY_id(pkey)) != EVP_PKEY_RSA) {
+	if (EVP_PKEY_type(EVP_PKEY_id(pkey)) != EVP_PKEY_RSA &&
+	    EVP_PKEY_type(EVP_PKEY_id(pkey)) != EVP_PKEY_EC) {
 		fprintf(stderr, "Unknown key type\n");
 		return -1;
 	}
@@ -237,12 +243,16 @@ void *crypto_sign_init(int sec_num, CK_MECHANISM_PTR mech)
 	return ctx;
 }
 
-int crypto_sign(void *opdata, void *data, unsigned long data_len,
+int crypto_sign(int sec_num, void *opdata, void *data, unsigned long data_len,
 		void *sig, unsigned long *sig_len)
 {
 	int ret = 0;
 	EVP_PKEY_CTX *ctx = opdata;
 	size_t len;
+
+	/* openssl EC signatures are wrapped */
+	if (get_key_type(sec_num) == CKK_EC)
+		return crypto_ec_sign(ctx, data, data_len, sig, sig_len);
 
 	if (sig_len)
 		len = *sig_len;
@@ -270,6 +280,9 @@ void crypto_fill_mechanism_list(int sec_num, unsigned long *mechs,
 	case CKK_RSA:
 		crypto_rsa_fill_mechanism_list(sec_num, mechs, count);
 		break;
+	case CKK_EC:
+		crypto_ec_fill_mechanism_list(sec_num, mechs, count);
+		break;
 	}
 }
 
@@ -279,6 +292,8 @@ int crypto_check_mechanism(int sec_num, CK_MECHANISM_TYPE mech,
 	switch (get_key_type(sec_num)) {
 	case CKK_RSA:
 		return crypto_rsa_check_mechanism(sec_num, mech, info);
+	case CKK_EC:
+		return crypto_ec_check_mechanism(sec_num, mech, info);
 	default:
 		return 0;
 	}

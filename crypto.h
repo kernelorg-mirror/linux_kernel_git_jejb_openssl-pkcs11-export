@@ -17,4 +17,13 @@ void crypto_rsa_fill_mechanism_list(int sec_num, unsigned long *mechs,
 int crypto_rsa_check_mechanism(int sec_num, CK_MECHANISM_TYPE mech,
 			       CK_MECHANISM_INFO_PTR info);
 
+/* crypto-ec.c functions */
+void crypto_ec_populate(int sec_num, EVP_PKEY *pkey);
+void crypto_ec_fill_mechanism_list(int sec_num, unsigned long *mechs,
+				   unsigned long *count);
+int crypto_ec_check_mechanism(int sec_num, CK_MECHANISM_TYPE mech,
+			      CK_MECHANISM_INFO_PTR info);
+int crypto_ec_sign(EVP_PKEY_CTX *ctx, void *data, unsigned long data_len,
+		   void *sig, unsigned long *sig_len);
+
 #endif

@@ -303,6 +303,8 @@ getattribute(unsigned long obj, CK_ATTRIBUTE_PTR attr)
 
 		Xa(CKA_MODULUS);
 		Xa(CKA_PUBLIC_EXPONENT);
+		Xa(CKA_EC_POINT);
+		Xa(CKA_EC_PARAMS);
 		Xl(CKA_MODULUS_BITS);
 		Xl(CKA_KEY_TYPE);
 		Xb(CKA_TOKEN);
@@ -521,7 +523,7 @@ CK_RV
 C_Sign(CK_SESSION_HANDLE handle, CK_BYTE_PTR data, CK_ULONG data_len,
        CK_BYTE_PTR sig, CK_ULONG_PTR sig_len)
 {
-	if (crypto_sign(opstate, data, data_len, sig, sig_len))
+	if (crypto_sign(handle, opstate, data, data_len, sig, sig_len))
 		return CKR_ARGUMENTS_BAD;
 	return CKR_OK;
 }
