@@ -7,7 +7,7 @@ pkcs11_configsdir=@pkcs11_configs@
 pkcs11_configs_DATA = openssl-pkcs11-export.module
 
 openssl_pkcs11_export_la_LDFLAGS= -module -no-undefined -avoid-version -shared
-openssl_pkcs11_export_la_SOURCES= pkcs11.c ini.c openssl-pkcs11.h cache.c crypto.c
+openssl_pkcs11_export_la_SOURCES= pkcs11.c ini.c openssl-pkcs11.h cache.c crypto.c crypto.h crypto-rsa.c
 openssl_pkcs11_export_la_CFLAGS = $(CFLAGS) $(CRYPTO_CFLAGS) $(P11KIT_CFLAGS) -Werror -Wall
 openssl_pkcs11_export_la_LIBADD = $(CRYPTO_LIBS)
 
