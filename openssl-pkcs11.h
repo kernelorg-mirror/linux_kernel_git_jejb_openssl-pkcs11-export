@@ -55,11 +55,11 @@ int cache_get_sections(void);
 void cache_load_crypto_keys(void);
 
 /* used only for strings, so length doesn't matter */
-static inline const char *cache_get_default(const char *section,
+static inline const char *cache_get_default(int sec_num,
 					    const char *key,
 					    const char *def)
 {
-	const char *val = cache_get(section, key, 0);
+	const char *val = cache_get_by_secnum(sec_num, key, 0);
 
 	if (!val)
 		val = def;

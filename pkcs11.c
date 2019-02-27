@@ -67,10 +67,10 @@ C_GetInfo(CK_INFO_PTR info)
 	info->libraryVersion.minor = LIBRARY_VERSION_MINOR;
 	info->flags = 0;
 	ATTRIB(info->manufacturerID,
-	       cache_get_default(GLOBAL_SECTION, "manufacturer id",
+	       cache_get_default(GLOBAL_SECTION_NUM, "manufacturer id",
 				 PACKAGE_NAME));
 	ATTRIB(info->libraryDescription,
-	       cache_get_default(GLOBAL_SECTION, "library description",
+	       cache_get_default(GLOBAL_SECTION_NUM, "library description",
 				 PACKAGE_STRING));
 
 	return CKR_OK;
@@ -133,8 +133,13 @@ C_GetTokenInfo(CK_SLOT_ID slot, CK_TOKEN_INFO_PTR info)
 CK_RV
 C_GetSlotInfo(CK_SLOT_ID slot, CK_SLOT_INFO_PTR info)
 {
+	const char *section;
+
 	if (!info)
 		return CKR_ARGUMENTS_BAD;
+	if (slot > cache_get_sections())
+		return CKR_ARGUMENTS_BAD;
+	section = cache_get_section(slot);
 	memset(info, 0, sizeof(*info));
 	info->firmwareVersion.major = LIBRARY_VERSION_MAJOR;
 	info->firmwareVersion.minor = LIBRARY_VERSION_MINOR;
@@ -143,11 +148,11 @@ C_GetSlotInfo(CK_SLOT_ID slot, CK_SLOT_INFO_PTR info)
 	info->hardwareVersion.minor = LIBRARY_VERSION_MINOR;
 	info->flags = 0;
 	ATTRIB(info->manufacturerID,
-	       cache_get_default(GLOBAL_SECTION, "manufacturer id",
+	       cache_get_default(GLOBAL_SECTION_NUM, "manufacturer id",
 				 PACKAGE_NAME));
 	ATTRIB(info->slotDescription,
-	       cache_get_default(GLOBAL_SECTION, "slot description",
-				 PACKAGE_STRING));
+	       cache_get_default(slot, "slot description",
+				 section));
 	info->flags = CKF_TOKEN_PRESENT;
 
 	return CKR_OK;
