@@ -16,3 +16,11 @@ export GNUTLS_PIN
 for f in "" "--sign-params=RSA-PSS"; do
     ${P11TOOL} --test-sign ${f} 'pkcs11:manufacturer=openssl-pkcs11-export;token=key-pass;object=key-pass' || exit 1
 done
+##
+# Elliptic curve checks
+##
+${P11TOOL} --test-sign 'pkcs11:manufacturer=openssl-pkcs11-export;token=key-p256;object=key-p256' || exit 1
+##
+# gnutls cannot currently handle parametrised curves, only named ones
+##
+#${P11TOOL} --test-sign 'pkcs11:manufacturer=openssl-pkcs11-export;token=key-bp;object=key-bp' || exit 1

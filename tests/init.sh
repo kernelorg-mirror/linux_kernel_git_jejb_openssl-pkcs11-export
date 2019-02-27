@@ -13,11 +13,19 @@ openssl rsa -in key-pass.key -passin pass:Passw0rd -pubout -out key-pass.pub || 
 ##
 # create engine key equivalents by changing the guards
 ##
-openssl pkcs8 -topk8 -in key-nopass.key -passout pass:Eng1ne -out tmp.key
+openssl pkcs8 -topk8 -in key-nopass.key -passout pass:Eng1ne -out tmp.key || exit 1
 sed 's/ENCRYPTED PRIVATE KEY/TEST ENGINE PRIVATE KEY/' < tmp.key > key-engine.key
-
 ##
-# now create a config file naming the two keys
+# EC KEY
+##
+# named curve
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:prime256v1 -aes-128-cbc -pass pass:Passw0rd -out key-p256.key || exit 1
+openssl pkey -in key-p256.key -passin pass:Passw0rd -pubout -out key-p256.pub || exit 1
+# parametrised curve
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:brainpoolP384r1 -pkeyopt ec_param_enc:explicit -aes-256-cfb -pass pass:Passw0rd -out key-bp.key || exit 1
+openssl pkey -in key-bp.key -passin pass:Passw0rd -pubout -out key-bp.pub || exit 1
+##
+# now create a config file naming the keys
 ##
 cat >> ${OPENSSL_PKCS11_CONF} <<EOF
 [key-pass]
@@ -35,5 +43,15 @@ id = key3
 engine = testengine
 public key = ${srcdir}/key-pass.pub
 private key = ${srcdir}/key-engine.key
+
+[key-p256]
+id = key-p256
+public key = ${srcdir}/key-p256.pub
+private key = ${srcdir}/key-p256.key
+
+[key-bp]
+id = key-bp
+public key = ${srcdir}/key-bp.pub
+private key = ${srcdir}/key-bp.key
 
 EOF
