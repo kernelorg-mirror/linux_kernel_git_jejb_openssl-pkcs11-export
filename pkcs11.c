@@ -564,6 +564,9 @@ static CK_RV U_##X(void)				\
 #define U(X)						\
 	.X = (CK_##X)U_##X
 
+F(C_CancelFunction)
+F(C_CopyObject)
+F(C_CreateObject)
 F(C_DecryptDigestUpdate)
 F(C_DecryptFinal)
 F(C_DecryptUpdate)
@@ -587,7 +590,9 @@ F(C_GetFunctionStatus)
 F(C_GetObjectSize)
 F(C_GetOperationState)
 F(C_InitPIN)
+F(C_InitToken)
 F(C_SeedRandom)
+F(C_SetAttributeValue)
 F(C_SetOperationState)
 F(C_SetPIN)
 F(C_SignEncryptUpdate)
@@ -602,6 +607,7 @@ F(C_VerifyInit)
 F(C_VerifyRecover)
 F(C_VerifyRecoverInit)
 F(C_VerifyUpdate)
+F(C_WaitForSlotEvent)
 F(C_WrapKey)
 
 static CK_FUNCTION_LIST module_functions = {
@@ -632,6 +638,9 @@ static CK_FUNCTION_LIST module_functions = {
 	.C_Sign = C_Sign,
 	.C_DecryptInit = C_DecryptInit,
 	.C_Decrypt = C_Decrypt,
+	U(C_CancelFunction),
+	U(C_CopyObject),
+	U(C_CreateObject),
 	U(C_DecryptDigestUpdate),
 	U(C_DecryptFinal),
 	U(C_DecryptUpdate),
@@ -655,7 +664,9 @@ static CK_FUNCTION_LIST module_functions = {
 	U(C_GetObjectSize),
 	U(C_GetOperationState),
 	U(C_InitPIN),
+	U(C_InitToken),
 	U(C_SeedRandom),
+	U(C_SetAttributeValue),
 	U(C_SetOperationState),
 	U(C_SetPIN),
 	U(C_SignEncryptUpdate),
@@ -670,5 +681,6 @@ static CK_FUNCTION_LIST module_functions = {
 	U(C_VerifyRecover),
 	U(C_VerifyRecoverInit),
 	U(C_VerifyUpdate),
+	U(C_WaitForSlotEvent),
 	U(C_WrapKey),
 };
