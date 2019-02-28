@@ -611,7 +611,7 @@ F(C_WaitForSlotEvent)
 F(C_WrapKey)
 
 static CK_FUNCTION_LIST module_functions = {
-	.version = (CK_VERSION) {
+	.version = {
 		.major = LIBRARY_VERSION_MAJOR,
 		.minor = LIBRARY_VERSION_MINOR,
 	},
