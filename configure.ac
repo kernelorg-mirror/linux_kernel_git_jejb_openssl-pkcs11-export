@@ -11,6 +11,15 @@ AC_PROG_LN_S
 PKG_CHECK_MODULES([CRYPTO], [libcrypto >= 1.0.2])
 # OAEP definitions are missing from earlier p11-kit
 PKG_CHECK_MODULES([P11KIT], [p11-kit-1 >= 0.23.3])
+# test-sign is missing from gnutls < 3.4.4
+AC_CHECK_PROG([P11TOOL], p11tool, [`p11tool --version|awk '/^p11tool /{print $2}'`])
+if test  -z $P11TOOL; then
+   AC_MSG_ERROR([p11tool from gnutls must be installed for make check])
+fi
+AX_COMPARE_VERSION([$P11TOOL],[ge],[3.4.4],[test_sign=yes])
+AM_CONDITIONAL([TEST_SIGN], [test x$test_sign = "xyes"])
+AM_COND_IF([TEST_SIGN],, [AC_MSG_WARN([p11tool is too old to run test signing])])
+
 
 AC_ARG_WITH(
 	[pkcs11-dir],

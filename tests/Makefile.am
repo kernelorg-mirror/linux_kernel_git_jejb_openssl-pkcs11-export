@@ -3,6 +3,9 @@ TESTS = init.sh \
 	signature.sh \
 	engine.sh \
 	p11tool_checks.sh
+if TEST_SIGN
+TESTS += p11tool_test_sign.sh
+endif
 
 AM_TESTS_ENVIRONMENT = OPENSSL_PKCS11_CONF=$(abs_srcdir)/op.conf; \
 	srcdir=$(abs_srcdir); \
