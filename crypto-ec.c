@@ -12,11 +12,39 @@
 
 #include <openssl/evp.h>
 #include <openssl/ec.h>
+#include <openssl/ecdsa.h>
 #include <openssl/buffer.h>
 #include <openssl/err.h>
 
 #include "openssl-pkcs11.h"
 #include "crypto.h"
+
+#if OPENSSL_VERSION_NUMBER < 0x10100000
+static EC_KEY *EVP_PKEY_get0_EC_KEY(EVP_PKEY *pkey)
+{
+	return pkey->pkey.ec;
+}
+static void ECDSA_SIG_get0(const ECDSA_SIG *sig, const BIGNUM **pr,
+			   const BIGNUM **ps)
+{
+	if (pr != NULL)
+		*pr = sig->r;
+	if (ps != NULL)
+		*ps = sig->s;
+}
+static int EC_GROUP_order_bits(const EC_GROUP *group)
+{
+	BIGNUM *order = BN_new();
+	int bits;
+
+	EC_GROUP_get_order(group, order, NULL);
+	bits = BN_num_bits(order);
+	BN_free(order);
+
+	return bits;
+}
+
+#endif
 
 void
 crypto_ec_populate(int sec_num, EVP_PKEY *pkey)
