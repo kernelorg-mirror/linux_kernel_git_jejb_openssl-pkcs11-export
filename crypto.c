@@ -155,7 +155,10 @@ int crypto_load_private_key(int sec_num, const unsigned char *pin, int pin_len)
 	UI_method_set_reader(ui, ui_reader);
 
 	if (engine) {
-		ENGINE *e = ENGINE_by_id(engine);
+		ENGINE *e;
+
+		ENGINE_load_builtin_engines();
+		e = ENGINE_by_id(engine);
 		if (!e)
 			goto out;
 		ENGINE_init(e);
