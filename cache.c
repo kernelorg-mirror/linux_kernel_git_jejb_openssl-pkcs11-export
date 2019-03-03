@@ -196,8 +196,15 @@ void cache_load_crypto_keys(void)
 
 		kv = kv_get(&s[i], INI_PUBLIC_KEY);
 		if (!kv) {
-			fprintf(stderr, "key '%s' has no '%s' value\n",
-				s[i].section, INI_PUBLIC_KEY);
+			kv = kv_get(&s[i], INI_CERT);
+			if (kv)
+				crypto_load_cert(i, kv->value);
+		} else {
+			crypto_load_public_key(i, kv->value);
+		}
+		if (!kv) {
+			fprintf(stderr, "key '%s' has no '%s' or '%s' value\n",
+				s[i].section, INI_PUBLIC_KEY, INI_CERT);
 			/*
 			 * a bit nasty, but removing the section
 			 * in-place means we have to do over the value
@@ -206,6 +213,5 @@ void cache_load_crypto_keys(void)
 			remove_section(i--);
 			continue;
 		}
-		crypto_load_public_key(i, kv->value);
 	}
 }

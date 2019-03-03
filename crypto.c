@@ -16,6 +16,7 @@
 #include <openssl/pem.h>
 #include <openssl/err.h>
 #include <openssl/ui.h>
+#include <openssl/x509.h>
 
 #include "openssl-pkcs11.h"
 #include "crypto.h"
@@ -61,14 +62,33 @@ static void
 populate_global(int sec_num)
 {
 	cache_add_by_secnum(sec_num, "CKA_TOKEN",
-			    (const char *)(BOOL_FOR_PRIVATE | BOOL_FOR_PUBLIC),
+			    (const char *)(BOOL_FOR_PRIVATE | BOOL_FOR_PUBLIC |
+					   BOOL_FOR_CERT),
 			    CACHE_INT);
 	cache_add_by_secnum(sec_num, "CKA_PRIVATE",
 			    (const char *)BOOL_FOR_PRIVATE, CACHE_INT);
 	cache_add_by_secnum(sec_num, "CKA_SIGN",
 			    (const char *)BOOL_FOR_PRIVATE, CACHE_INT);
 	cache_add_by_secnum(sec_num, "CKA_VERIFY",
-			    (const char *)BOOL_FOR_PUBLIC, CACHE_INT);
+			    (const char *)(BOOL_FOR_PUBLIC | BOOL_FOR_CERT),
+			    CACHE_INT);
+}
+
+static int populate_public_key(int sec_num, EVP_PKEY *pkey)
+{
+	populate_global(sec_num);
+	switch (EVP_PKEY_type(EVP_PKEY_id(pkey))) {
+	case EVP_PKEY_RSA:
+		crypto_rsa_populate(sec_num, pkey);
+		break;
+	case EVP_PKEY_EC:
+		crypto_ec_populate(sec_num, pkey);
+		break;
+	default:
+		fprintf(stderr, "Unknown key type\n");
+		return -1;
+	}
+	return 0;
 }
 
 int crypto_load_public_key(int sec_num, const char *pub)
@@ -93,20 +113,64 @@ int crypto_load_public_key(int sec_num, const char *pub)
 		return -1;
 	}
 
-	populate_global(sec_num);
-	switch (EVP_PKEY_type(EVP_PKEY_id(pkey))) {
-	case EVP_PKEY_RSA:
-		crypto_rsa_populate(sec_num, pkey);
-		break;
-	case EVP_PKEY_EC:
-		crypto_ec_populate(sec_num, pkey);
-		break;
-	default:
-		fprintf(stderr, "Unknown key type\n");
+	return populate_public_key(sec_num, pkey);
+}
+
+int crypto_load_cert(int sec_num, const char *cert)
+{
+	FILE *file;
+	X509 *x509;
+	X509_NAME *name;
+	wordexp_t w;
+	int len, ret;
+	char *d, *z;
+	ASN1_INTEGER *sn;
+
+	wordexp(cert, &w, 0);
+	file = fopen(w.we_wordv[0], "r");
+	wordfree(&w);
+	if (!file) {
+		fprintf(stderr, "failed to open public key file %s: %s\n",
+
+			cert, strerror(errno));
+		return -1;
+	}
+	x509 = PEM_read_X509(file, NULL, NULL, NULL);
+	if (!x509) {
+		fprintf(stderr, "failed to read public key %s:\n", cert);
+		ERR_print_errors_fp(stderr);
 		return -1;
 	}
 
-	return 0;
+	len = i2d_X509(x509, NULL);
+	z = d = OPENSSL_malloc(len);
+	i2d_X509(x509, (unsigned char **)&z);
+	cache_add_by_secnum(sec_num, "CKA_VALUE", d, len);
+
+	name = X509_get_issuer_name(x509);
+	len = i2d_X509_NAME(name, NULL);
+	z = d = OPENSSL_malloc(len);
+	i2d_X509_NAME(name, (unsigned char **)&z);
+	cache_add_by_secnum(sec_num, "CKA_ISSUER", d, len);
+
+	name = X509_get_subject_name(x509);
+	len = i2d_X509_NAME(name, NULL);
+	z = d = OPENSSL_malloc(len);
+	i2d_X509_NAME(name, (unsigned char **)&z);
+	cache_add_by_secnum(sec_num, "CKA_SUBJECT", d, len);
+
+	sn = X509_get_serialNumber(x509);
+	len = i2d_ASN1_INTEGER(sn, NULL);
+	z = d = OPENSSL_malloc(len);
+	i2d_ASN1_INTEGER(sn, (unsigned char **)&z);
+	cache_add_by_secnum(sec_num, "CKA_SERIAL_NUMBER", d, len);
+
+	cache_add_by_secnum(sec_num, "CKA_CERTIFICATE_TYPE",
+			    (const char*)CKC_X_509, CACHE_INT);
+
+	ret = populate_public_key(sec_num, X509_get_pubkey(x509));
+	X509_free(x509);
+	return ret;
 }
 
 static int

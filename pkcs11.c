@@ -24,22 +24,23 @@ static CK_FUNCTION_LIST module_functions;
  * of the object.  The upper bits are the shifted section number */
 enum obj_type {
 	KEY_PUBLIC = 0,
-	KEY_PRIVATE = 1
+	KEY_PRIVATE = 1,
+	KEY_CERT = 2,
 };
 
 static inline int obj_to_section(int obj)
 {
-	return obj >> 1;
+	return obj >> 2;
 }
 
 static inline int section_to_obj(int sec)
 {
-	return sec << 1;
+	return sec << 2;
 }
 
 static inline enum obj_type obj_type(int obj)
 {
-	return obj & 1;
+	return obj & 3;
 }
 
 static inline int obj_to_attr(int obj)
@@ -49,8 +50,16 @@ static inline int obj_to_attr(int obj)
 		return BOOL_FOR_PUBLIC;
 	case KEY_PRIVATE:
 		return BOOL_FOR_PRIVATE;
+	case KEY_CERT:
+		return BOOL_FOR_CERT;
 	}
 	return 0;		/* notreached; gcc error */
+}
+
+/* trick: certificates are the only object to have CKA_VALUE */
+static inline int has_cert(int sec_num)
+{
+	return cache_get_by_secnum(sec_num, "CKA_VALUE", NULL) != NULL;
 }
 
 static inline CK_OBJECT_CLASS obj_to_class(int obj)
@@ -60,6 +69,8 @@ static inline CK_OBJECT_CLASS obj_to_class(int obj)
 		return CKO_PUBLIC_KEY;
 	case KEY_PRIVATE:
 		return CKO_PRIVATE_KEY;
+	case KEY_CERT:
+		return CKO_CERTIFICATE;
 	}
 	return 0;		/* notreached; gcc error */
 }
@@ -358,8 +369,12 @@ getattribute(unsigned long obj, CK_ATTRIBUTE_PTR attr)
 		Xa(CKA_EC_POINT);
 		Xa(CKA_EC_PARAMS);
 		Xa(CKA_VALUE);
+		Xa(CKA_ISSUER);
+		Xa(CKA_SUBJECT);
+		Xa(CKA_SERIAL_NUMBER);
 		Xl(CKA_MODULUS_BITS);
 		Xl(CKA_KEY_TYPE);
+		Xl(CKA_CERTIFICATE_TYPE);
 		Xb(CKA_TOKEN);
 		Xb(CKA_WRAP);
 		Xb(CKA_UNWRAP);
@@ -426,20 +441,29 @@ C_FindObjectsInit(CK_SESSION_HANDLE handle, CK_ATTRIBUTE_PTR template,
 		    memcmp(attr.pValue, template[i].pValue, attr.ulValueLen) != 0)
 			goto fail;
 	}
-	if (!logged_in(handle)) {
-		if (find_restriction == CKO_PRIVATE_KEY)
-			goto fail;
-		else
-			find_restriction = CKO_PUBLIC_KEY;
-	}
-
-	if (!find_restriction)
-		cur_find = 2;
-	else
-		/* only one key */
+	if (find_restriction != CKO_PUBLIC_KEY &&
+	    find_restriction != CKO_PRIVATE_KEY &&
+	    find_restriction != CKO_CERTIFICATE)
+		goto fail;
+	if (!find_restriction) {
 		cur_find = 1;
+		if (logged_in(handle))
+			cur_find++;
+		if (has_cert(handle))
+			cur_find++;
+	} else {
+		/* only one key */
+		if (find_restriction == CKO_PRIVATE_KEY && !logged_in(handle))
+			goto fail;
+
+		if (find_restriction == CKO_CERTIFICATE && !has_cert(handle))
+			goto fail;
+
+		cur_find = 1;
+	}
  fail:
 	set_find(handle, cur_find, find_restriction);
+	printf("find init with find_restriction=%ld, cur_find=%d\n", find_restriction, cur_find);
 
 	return CKR_OK;
 }
@@ -450,22 +474,45 @@ C_FindObjects(CK_SESSION_HANDLE handle, CK_OBJECT_HANDLE_PTR objs,
 {
 	const int pub_obj = section_to_obj(handle) | KEY_PUBLIC;
 	const int priv_obj = section_to_obj(handle) | KEY_PRIVATE;
+	const int cert_obj = section_to_obj(handle) | KEY_CERT;
 	int cur_find;
 	CK_OBJECT_CLASS find_restriction;
 
 	get_find(handle, &cur_find, &find_restriction);
 
 	if (cur_find > 0 && max >= cur_find) {
-		if (find_restriction == CKO_PRIVATE_KEY) {
+		if (find_restriction != 0) {
 			*count = 1;
-			objs[0] = priv_obj;
-		} else if (find_restriction == CKO_PUBLIC_KEY) {
-			*count = 1;
-			objs[0] = pub_obj;
+			switch (find_restriction) {
+			case CKO_PRIVATE_KEY:
+				objs[0] = priv_obj;
+				break;
+
+			case CKO_PUBLIC_KEY:
+				objs[0] = pub_obj;
+				break;
+
+			case CKO_CERTIFICATE:
+				objs[0] = cert_obj;
+				break;
+
+			default:
+				*count = 0;
+			}
 		} else {
-			*count = 2;
-			objs[0] = pub_obj;
-			objs[1] = priv_obj;
+			/* no find restriction: are we logged in and do we have certificates? */
+			if (logged_in(handle)) {
+				*count = 2;
+				objs[0] = pub_obj;
+				objs[1] = priv_obj;
+			} else {
+				*count = 1;
+				objs[0] = pub_obj;
+			}
+			if (has_cert(handle)) {
+				objs[*count] = cert_obj;
+				(*count)++;
+			}
 		}
 	} else {
 		*count = 0;

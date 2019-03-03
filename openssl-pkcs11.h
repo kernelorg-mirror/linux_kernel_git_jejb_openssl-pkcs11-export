@@ -16,15 +16,18 @@
 #define GLOBAL_SECTION "global"
 #define GLOBAL_SECTION_NUM 0
 #define INI_PUBLIC_KEY "public key"
+#define INI_CERT "certificate"
 
 #define CACHE_INT	(-1)
 #define CACHE_PKEY	(-2)
 
 #define BOOL_FOR_PUBLIC		(1<<0)
 #define BOOL_FOR_PRIVATE	(1<<1)
+#define BOOL_FOR_CERT		(1<<2)
 
 /* crypto.c exported functions */
 int crypto_load_public_key(int sec_num, const char *pub);
+int crypto_load_cert(int sec_num, const char *cert);
 int crypto_load_private_key(int sec_num, const unsigned char *pin, int pin_len);
 void crypto_free_private_key(int sec_num);
 void crypto_cache_free_pkey(void *pkey);
