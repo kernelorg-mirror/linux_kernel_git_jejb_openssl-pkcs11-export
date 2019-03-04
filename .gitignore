@@ -21,4 +21,5 @@ test-driver
 tmp.*
 *.pub
 *.key
+*.crt
 op.conf

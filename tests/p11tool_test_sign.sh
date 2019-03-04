@@ -7,6 +7,11 @@ GNUTLS_PIN=Passw0rd
 export GNUTLS_PIN
 for f in "" "--sign-params=RSA-PSS"; do
     ${P11TOOL} --test-sign ${f} 'pkcs11:manufacturer=openssl-pkcs11-export;token=key-pass;object=key-pass' || exit 1
+    ##
+    # test signing to verify the public key we picked up from the
+    # certificate is correct
+    ##
+    ${P11TOOL} --test-sign ${f} 'pkcs11:manufacturer=openssl-pkcs11-export;token=cert;object=cert' || exit 1
 done
 ##
 # Elliptic curve checks

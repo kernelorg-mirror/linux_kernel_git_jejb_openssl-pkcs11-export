@@ -2,6 +2,7 @@ TESTS = init.sh \
 	encryption.sh \
 	signature.sh \
 	engine.sh \
+	certificate.sh \
 	p11tool_checks.sh
 if TEST_SIGN
 TESTS += p11tool_test_sign.sh

@@ -25,6 +25,10 @@ openssl pkey -in key-p256.key -passin pass:Passw0rd -pubout -out key-p256.pub ||
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:secp384r1 -pkeyopt ec_param_enc:explicit -aes-256-cfb -pass pass:Passw0rd -out key-bp.key || exit 1
 openssl pkey -in key-bp.key -passin pass:Passw0rd -pubout -out key-bp.pub || exit 1
 ##
+# Certificate (self signed)
+##
+openssl req -new -x509 -newkey rsa:2048 -subj "/CN=Test Key/" -keyout key-cert.key -out key-cert.crt -days 3650 -nodes -sha256 || exit 1
+##
 # now create a config file naming the keys
 ##
 cat >> ${OPENSSL_PKCS11_CONF} <<EOF
@@ -53,5 +57,9 @@ private key = ${srcdir}/key-p256.key
 id = key-bp
 public key = ${srcdir}/key-bp.pub
 private key = ${srcdir}/key-bp.key
+
+[cert]
+certificate = ${srcdir}/key-cert.crt
+private key = ${srcdir}/key-cert.key
 
 EOF

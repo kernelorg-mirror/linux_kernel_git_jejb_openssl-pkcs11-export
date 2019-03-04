@@ -2,6 +2,10 @@ HOME		= .
 openssl_conf	= openssl_init
 
 [req]
+distinguished_name	= dn
+
+[dn]
+
 [openssl_init]
 engines		= engines_section
 
