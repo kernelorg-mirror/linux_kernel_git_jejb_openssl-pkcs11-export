@@ -24,12 +24,5 @@ export GNUTLS_PIN=Passw0rd
 ##
 # Check RSA
 ##
-for f in "" "--sign-params=RSA-PSS"; do
-    ${CERTTOOL} --generate-self-signed --load-privkey 'pkcs11:manufacturer=openssl-pkcs11-export;token=key-pass;object=key-pass' ${f} --template=tmp.tmpl > tmp.crt || exit 1
-    certtool --verify --infile tmp.crt --load-ca-cert tmp.crt || exit 1
-done
-##
-# Check Elliptic Curve
-##
-${CERTTOOL} --generate-self-signed --load-privkey 'pkcs11:manufacturer=openssl-pkcs11-export;token=key-p256;object=key-p256' --template=tmp.tmpl > tmp.crt || exit 1
+${CERTTOOL} --generate-self-signed --load-privkey 'pkcs11:manufacturer=openssl-pkcs11-export;token=key-pass;object=key-pass' --template=tmp.tmpl > tmp.crt || exit 1
 certtool --verify --infile tmp.crt --load-ca-cert tmp.crt || exit 1
