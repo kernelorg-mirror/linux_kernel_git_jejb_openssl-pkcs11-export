@@ -200,6 +200,10 @@ int crypto_load_private_key(int sec_num, const unsigned char *pin, int pin_len)
 	const char *engine = cache_get_by_secnum(sec_num, "engine", NULL);
 	char auth[256];
 
+	/* may need to decrypt private key */
+	OpenSSL_add_all_ciphers();
+	OpenSSL_add_all_algorithms();
+
 	/* pkcs11 pins may not be NULL terminated, but openssl expects
 	 * its passwords to be */
 	memcpy(auth, pin, pin_len);
