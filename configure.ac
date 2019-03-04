@@ -1,4 +1,4 @@
-AC_INIT(openssl-pkcs11-export, 0.6.0, <James.Bottomley@HansenPartnership.com>)
+AC_INIT(openssl-pkcs11-export, 0.6.1, <James.Bottomley@HansenPartnership.com>)
 AM_INIT_AUTOMAKE([foreign 1.6])
 
 AC_DISABLE_STATIC
