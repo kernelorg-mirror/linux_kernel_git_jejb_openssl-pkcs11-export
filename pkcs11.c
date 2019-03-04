@@ -463,7 +463,6 @@ C_FindObjectsInit(CK_SESSION_HANDLE handle, CK_ATTRIBUTE_PTR template,
 	}
  fail:
 	set_find(handle, cur_find, find_restriction);
-	printf("find init with find_restriction=%ld, cur_find=%d\n", find_restriction, cur_find);
 
 	return CKR_OK;
 }
