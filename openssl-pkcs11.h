@@ -43,7 +43,7 @@ int crypto_check_mechanism(int sec_num, CK_MECHANISM_TYPE mech,
 			   CK_MECHANISM_INFO_PTR info);
 
 /* ini.c exported functions */
-void parse_ini_file(void);
+int parse_ini_file(void);
 void free_ini_file(void);
 
 /* cache.c exported functions */

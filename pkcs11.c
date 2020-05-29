@@ -94,9 +94,10 @@ C_Initialize(CK_VOID_PTR args)
 		 * can't do threading */
 		return CKR_CANT_LOCK;
 	}
-	parse_ini_file();
-
-	return CKR_OK;
+	if (parse_ini_file())
+		return CKR_OK;
+	else
+		return CKR_GENERAL_ERROR;
 }
 
 CK_RV

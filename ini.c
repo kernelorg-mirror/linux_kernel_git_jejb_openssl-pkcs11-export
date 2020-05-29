@@ -95,7 +95,7 @@ static void parse_mem(void)
 	}
 }
 
-void parse_ini_file(void)
+int parse_ini_file(void)
 {
 	char *home = getenv("HOME");
 	char *conf = getenv(ENV_CONFIG);
@@ -118,37 +118,37 @@ void parse_ini_file(void)
 	if (fd < 0) {
 		fprintf(stderr, "failed to open config file %s: %s\n",
 			config, strerror(errno));
-		return;
+		return 0;
 	}
 	if (fstat(fd, &st)) {
 		fprintf(stderr, "failed to stat config file %s: %s\n",
 			config, strerror(errno));
-		return;
+		return 0;
 	}
 	conf_size = st.st_size;
 	if (conf_size == 0) {
 		fprintf(stderr, "conf file %s is empty\n", config);
-		return;
+		return 0;
 	}
 
 	conf_buf = malloc(conf_size + 2);
 	if (!conf_buf) {
 		fprintf(stderr, "failed to allocate %d bytes for con file %s\n",
 			(int)conf_size, config);
-		return;
+		return 0;
 	}
 
 	len = read(fd, conf_buf, conf_size);
 	if (len < 0) {
 		fprintf(stderr, "failed to read config file %s: %s\n",
 			config, strerror(errno));
-		return;
+		return 0;
 	}
 	if (len != conf_size) {
 		fprintf(stderr, "Config file %s changed while being read\n",
 			config);
 		free(conf_buf);
-		return;
+		return 0;
 	}
 	close(fd);
 
@@ -160,6 +160,7 @@ void parse_ini_file(void)
 	*end = '\0';
 	parse_mem();
 	cache_load_crypto_keys();
+	return 1;
 }
 
 void free_ini_file(void)
