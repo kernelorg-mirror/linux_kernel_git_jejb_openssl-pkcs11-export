@@ -186,10 +186,44 @@ ui_reader(UI *ui, UI_STRING *uis)
 	return 0;
 }
 
-int pem_cb (char *buf, int size, int rwflag, void *pin)
+static int pem_cb (char *buf, int size, int rwflag, void *pin)
 {
 	strncpy(buf, pin, size);
 	return strlen(pin);
+}
+
+static EVP_PKEY *check_signature(EVP_PKEY *pk)
+{
+	EVP_PKEY_CTX *ctx;
+	unsigned char result[1024], hash[SHA256_DIGEST_LENGTH];
+	size_t siglen;
+	int ret;
+
+	if (!pk)
+		return pk;
+
+	ctx = EVP_PKEY_CTX_new(pk, NULL);
+	if (!ctx) {
+		ERR_print_errors_fp(stderr);
+		goto err_free_pkey;
+	}
+
+	EVP_PKEY_sign_init(ctx);
+
+	siglen = sizeof(result);
+	ret = EVP_PKEY_sign(ctx, result, &siglen, hash, sizeof(hash));
+	EVP_PKEY_CTX_free(ctx);
+
+	if (ret != 1 || siglen == 0)  {
+		ERR_print_errors_fp(stderr);
+		goto err_free_pkey;
+	}
+	return pk;
+
+ err_free_pkey:
+
+	EVP_PKEY_free(pk);
+	return NULL;
 }
 
 int crypto_load_private_key(int sec_num, const unsigned char *pin, int pin_len)
@@ -234,6 +268,10 @@ int crypto_load_private_key(int sec_num, const unsigned char *pin, int pin_len)
 		/* cast discards const which is respected by ui_read */
 		pkey = ENGINE_load_private_key(e, priv, ui, (void *)auth);
 		ENGINE_finish(e);
+		/* engine's don't have to return an error if the
+		 * password is wrong, so do a signing operation to
+		 * flush out and incorrect password */
+		pkey = check_signature(pkey);
 	} else {
 		FILE *file;
 		wordexp_t w;
