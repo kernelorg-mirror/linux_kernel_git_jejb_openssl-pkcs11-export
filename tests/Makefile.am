@@ -14,7 +14,7 @@ AM_TESTS_ENVIRONMENT = OPENSSL_PKCS11_CONF=$(abs_srcdir)/op.conf; \
 	export OPENSSL_PKCS11_CONF srcdir OPENSSL_CONF;
 TEST_EXTENSIONS = .sh
 
-CLEANFILES = key-*.* op.conf *.msg *.txt
+CLEANFILES = key-*.* op.conf *.msg *.txt stderr
 
 check_LTLIBRARIES = testengine.la
 
