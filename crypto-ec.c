@@ -122,10 +122,12 @@ int crypto_ec_sign(EVP_PKEY_CTX *ctx, void *data, unsigned long data_len,
 	const BIGNUM *r, *s;
 	int ret = -1;
 
-	if (!sig) {
+	if (sig_len)
 		*sig_len = size * 2;
+
+	if (!sig)
 		return 0;
-	}
+
 	ecdsa_sig = ECDSA_do_sign(data, data_len, eck);
 	if (!ecdsa_sig) {
 		ERR_print_errors_fp(stderr);
