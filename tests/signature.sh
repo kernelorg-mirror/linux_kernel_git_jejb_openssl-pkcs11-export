@@ -27,3 +27,10 @@ for hash in sha1 sha224 sha256 sha384 sha512; do
     ##
     openssl pkeyutl -verify -inkey key-pass.pub -pubin -pkeyopt rsa_padding_mode:pss -pkeyopt digest:${hash} -pkeyopt rsa_mgf1_md:${hash} -in tmp.md -sigfile tmp.msg 2> /dev/null |grep 'Signature Verified Successfully'|| exit 1
 done
+##
+# verify EC signature on a dummy certificate
+##
+for key in key-p256 key-bp; do
+    openssl req -new -x509 -sha256 -subj '/CN=test/' -key "pkcs11:manufacturer=openssl-pkcs11-export;token=${key};object=${key}" -engine pkcs11 -keyform engine -out tmp.crt -passin pass:Passw0rd || exit 1
+    openssl verify -CAfile tmp.crt -check_ss_sig tmp.crt || exit 1
+done
