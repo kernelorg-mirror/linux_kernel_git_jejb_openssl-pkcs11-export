@@ -89,12 +89,23 @@ C_GetFunctionList(CK_FUNCTION_LIST_PTR_PTR list)
 CK_RV
 C_Initialize(CK_VOID_PTR args)
 {
-	if (!args) {
-		/* args communicate threading information, just say we
-		 * can't do threading */
-		return CKR_CANT_LOCK;
+	int ret;
+
+	if (args != NULL) {
+		CK_C_INITIALIZE_ARGS_PTR p = args;
+
+		if ((p->flags & CKF_OS_LOCKING_OK) == 0 &&
+		    (p->CreateMutex != NULL ||
+		     p->DestroyMutex != NULL ||
+		     p->LockMutex != NULL ||
+		     p->UnlockMutex != NULL))
+			/* we use the internal openssl locking primitives,
+			 * so we can't use library provided ones */
+			return CKR_CANT_LOCK;
 	}
-	if (parse_ini_file())
+
+	ret = parse_ini_file();
+	if (ret)
 		return CKR_OK;
 	else
 		return CKR_GENERAL_ERROR;
