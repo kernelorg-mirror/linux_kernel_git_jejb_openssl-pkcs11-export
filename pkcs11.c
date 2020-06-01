@@ -455,7 +455,8 @@ C_FindObjectsInit(CK_SESSION_HANDLE handle, CK_ATTRIBUTE_PTR template,
 	}
 	if (find_restriction != CKO_PUBLIC_KEY &&
 	    find_restriction != CKO_PRIVATE_KEY &&
-	    find_restriction != CKO_CERTIFICATE)
+	    find_restriction != CKO_CERTIFICATE &&
+	    find_restriction != 0)
 		goto fail;
 	if (!find_restriction) {
 		cur_find = 1;
