@@ -28,6 +28,30 @@ ${CERTTOOL} --generate-self-signed --load-privkey 'pkcs11:manufacturer=openssl-p
 certtool --verify --infile tmp.crt --load-ca-cert tmp.crt || exit 1
 
 ##
+# Make sure we can search the keyring
+##
+${P11TOOL} --list-all 'pkcs11:manufacturer=openssl-pkcs11-export;token=key-pass' > out.txt || exit 1
+# should have one object
+grep -q 'Object 0:' out.txt || exit 1
+# and no second object
+grep -q 'Object 1:' out.txt && exit 1
+# now log into the key and prove we show two objects
+${P11TOOL} --login --set-pin=Passw0rd --list-all 'pkcs11:manufacturer=openssl-pkcs11-export;token=key-pass' > out.txt || exit 1
+# should have two objects
+grep -q 'Object 0:' out.txt || exit 1
+grep -q 'Object 1:' out.txt || exit 1
+# and no third object
+grep -q 'Object 2:' out.txt && exit 1
+# and no second object
+${P11TOOL} --login --list-all 'pkcs11:manufacturer=openssl-pkcs11-export;token=cert' > out.txt || exit 1
+# cert should have 3 objects
+grep -q 'Object 0:' out.txt || exit 1
+grep -q 'Object 1:' out.txt || exit 1
+grep -q 'Object 2:' out.txt || exit 1
+# and no fourth object
+grep -q 'Object 3:' out.txt && exit 1
+# and no third object
+##
 # test operation with no config file (must always be last in the file)
 ##
 OPENSSL_PKCS11_CONF=/random/nonexistent/config/file
