@@ -134,7 +134,7 @@ C_GetInfo(CK_INFO_PTR info)
 	info->libraryVersion.minor = LIBRARY_VERSION_MINOR;
 	info->flags = 0;
 	ATTRIB(info->manufacturerID,
-	       cache_get_default(GLOBAL_SECTION_NUM, "manufacturer id",
+	       cache_get_default(GLOBAL_SECTION_NUM, INI_MANUFACTURERID,
 				 PACKAGE_NAME));
 	ATTRIB(info->libraryDescription,
 	       cache_get_default(GLOBAL_SECTION_NUM, "library description",
@@ -174,6 +174,8 @@ C_GetTokenInfo(CK_SLOT_ID slot, CK_TOKEN_INFO_PTR info)
 {
 	const char *section, *serial;
 	int count = cache_get_sections();
+	const char *manufacturerID = PACKAGE_NAME;
+	const char *model = PACKAGE_VERSION;
 
 	if (!info)
 		return CKR_ARGUMENTS_BAD;
@@ -187,8 +189,19 @@ C_GetTokenInfo(CK_SLOT_ID slot, CK_TOKEN_INFO_PTR info)
 	section = cache_get_section(slot);
 	serial = cache_get_by_secnum(slot, "serial", NULL);
 
-	ATTRIB(info->manufacturerID, PACKAGE_NAME);
-	ATTRIB(info->model, PACKAGE_VERSION);
+	manufacturerID = cache_get_default(GLOBAL_SECTION_NUM,
+					   INI_MANUFACTURERID,
+					   manufacturerID);
+	manufacturerID = cache_get_default(slot,
+					   INI_MANUFACTURERID,
+					   manufacturerID);
+	model = cache_get_default(GLOBAL_SECTION_NUM,
+				  INI_MODEL, model);
+	model = cache_get_default(slot,
+				  INI_MODEL, model);
+
+	ATTRIB(info->manufacturerID, manufacturerID);
+	ATTRIB(info->model, model);
 	ATTRIB(info->label, section);
 	ATTRIB(info->serialNumber, serial);
 
@@ -215,7 +228,7 @@ C_GetSlotInfo(CK_SLOT_ID slot, CK_SLOT_INFO_PTR info)
 	info->hardwareVersion.minor = LIBRARY_VERSION_MINOR;
 	info->flags = 0;
 	ATTRIB(info->manufacturerID,
-	       cache_get_default(GLOBAL_SECTION_NUM, "manufacturer id",
+	       cache_get_default(GLOBAL_SECTION_NUM, INI_MANUFACTURERID,
 				 PACKAGE_NAME));
 	ATTRIB(info->slotDescription,
 	       cache_get_default(slot, "slot description",

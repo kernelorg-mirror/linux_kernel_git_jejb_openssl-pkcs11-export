@@ -17,6 +17,8 @@
 #define GLOBAL_SECTION_NUM 0
 #define INI_PUBLIC_KEY "public key"
 #define INI_CERT "certificate"
+#define INI_MANUFACTURERID "manufacturer id"
+#define INI_MODEL "model"
 
 #define CACHE_INT	(-1)
 #define CACHE_PKEY	(-2)

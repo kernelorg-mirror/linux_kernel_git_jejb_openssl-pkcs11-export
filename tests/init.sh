@@ -1,6 +1,7 @@
 cat > ${OPENSSL_PKCS11_CONF} <<EOF
 # test token config
-manufacturer id = test token
+manufacturer id = test-token
+model = key
 library description = set of tokens used for testing pkcs11 openssl
 
 EOF
@@ -44,6 +45,8 @@ public key = ${srcdir}/key-nopass.pub
 
 [key-engine]
 id = key3
+model = engine-key
+manufacturer id = engine
 engine = testengine
 public key = ${srcdir}/key-pass.pub
 private key = ${srcdir}/key-engine.key
