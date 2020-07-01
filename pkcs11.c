@@ -15,7 +15,8 @@
 #define min(x, y) ((x) < (y)?(x):(y))
 #define ATTRIB(x, y) do {				\
 	memset(x, ' ', sizeof(x));			\
-	memcpy(x, y, min(strlen(y), sizeof(x)));	\
+	if (y)						\
+		memcpy(x, y, min(strlen(y), sizeof(x)));\
 } while(0)
 
 static CK_FUNCTION_LIST module_functions;

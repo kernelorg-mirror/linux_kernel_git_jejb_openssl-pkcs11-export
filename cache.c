@@ -193,17 +193,18 @@ void cache_load_crypto_keys(void)
 	 * private key */
 	for (i = 1; i < section_count; i++) {
 		struct kv *kv;
+		int ret;
 
 		kv = kv_get(&s[i], INI_PUBLIC_KEY);
 		if (!kv) {
 			kv = kv_get(&s[i], INI_CERT);
 			if (kv)
-				crypto_load_cert(i, kv->value);
+				ret = crypto_load_cert(i, kv->value);
 		} else {
-			crypto_load_public_key(i, kv->value);
+			ret = crypto_load_public_key(i, kv->value);
 		}
-		if (!kv) {
-			fprintf(stderr, "key '%s' has no '%s' or '%s' value\n",
+		if (!kv || ret) {
+			fprintf(stderr, "token '%s' has no valid '%s' or '%s' value\n",
 				s[i].section, INI_PUBLIC_KEY, INI_CERT);
 			/*
 			 * a bit nasty, but removing the section
