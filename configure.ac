@@ -11,6 +11,10 @@ AC_PROG_LN_S
 PKG_CHECK_MODULES([CRYPTO], [libcrypto >= 1.0.2])
 # OAEP definitions are missing from earlier p11-kit
 PKG_CHECK_MODULES([P11KIT], [p11-kit-1 >= 0.23.3])
+AC_CHECK_PROGS([A2X], [a2x])
+if test -z "$A2X"; then
+   AC_MSG_ERROR([a2x from the asciidoc package must be installed to generate man pages])
+fi
 # test-sign is missing from gnutls < 3.4.4
 AC_CHECK_PROG([P11TOOL], p11tool, [`p11tool --version|awk '/^p11tool /{print $2}'`])
 if test  -z $P11TOOL; then
@@ -41,6 +45,7 @@ AC_CHECK_FUNCS(reallocarray)
 AC_SUBST(pkcs11_dir)
 AC_SUBST(pkcs11_configs)
 
+AC_CONFIG_FILES([openssl-pkcs11.conf.5.txt])
 AC_OUTPUT([Makefile tests/Makefile])
 
 cat <<EOF

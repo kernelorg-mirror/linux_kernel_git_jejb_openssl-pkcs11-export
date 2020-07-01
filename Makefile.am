@@ -1,5 +1,7 @@
 EXTRA_DIST = README
 
+man5_MANS = openssl-pkcs11.conf.5
+
 pkcs11_LTLIBRARIES=openssl-pkcs11-export.la
 pkcs11dir=@pkcs11_dir@
 
@@ -12,3 +14,6 @@ openssl_pkcs11_export_la_CFLAGS = $(CFLAGS) $(CRYPTO_CFLAGS) $(P11KIT_CFLAGS) -W
 openssl_pkcs11_export_la_LIBADD = $(CRYPTO_LIBS)
 
 SUBDIRS = tests
+
+%: %.txt
+	$(A2X) -a revdate="`date +'%B %Y'`" -f manpage $< || $(A2X) -v -f manpage $<
