@@ -11,6 +11,7 @@
 #include <string.h>
 #include <wordexp.h>
 
+#include <openssl/bn.h>
 #include <openssl/engine.h>
 #include <openssl/evp.h>
 #include <openssl/pem.h>

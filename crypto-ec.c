@@ -49,7 +49,7 @@ static int EC_GROUP_order_bits(const EC_GROUP *group)
 void
 crypto_ec_populate(int sec_num, EVP_PKEY *pkey)
 {
-	EC_KEY *eck = EVP_PKEY_get0_EC_KEY(pkey);
+	EC_KEY *eck = EVP_PKEY_get1_EC_KEY(pkey);
 	ASN1_OCTET_STRING *asn1pub = ASN1_OCTET_STRING_new();
 	EVP_MD_CTX *ctx;
 	unsigned char *pubpoint = NULL, *params = NULL;
@@ -62,6 +62,7 @@ crypto_ec_populate(int sec_num, EVP_PKEY *pkey)
 	pubpoint = NULL;
 	pubpoint_len = i2d_ASN1_OCTET_STRING(asn1pub, &pubpoint);
 	params_len = i2d_ECParameters(eck, &params);
+	EC_KEY_free(eck);
 
 	ctx = EVP_MD_CTX_create();
 	EVP_DigestInit(ctx, EVP_sha256());
@@ -115,7 +116,7 @@ int crypto_ec_check_mechanism(int sec_num, CK_MECHANISM_TYPE mech,
 int crypto_ec_sign(EVP_PKEY_CTX *ctx, void *data, unsigned long data_len,
 		   void *sig, unsigned long *sig_len)
 {
-	EC_KEY *eck = EVP_PKEY_get0_EC_KEY(EVP_PKEY_CTX_get0_pkey(ctx));
+	EC_KEY *eck = EVP_PKEY_get1_EC_KEY(EVP_PKEY_CTX_get0_pkey(ctx));
 	const EC_GROUP *g = EC_KEY_get0_group(eck);
 	int size = (EC_GROUP_order_bits(g) + 7)/8;
 	ECDSA_SIG *ecdsa_sig;
@@ -138,6 +139,7 @@ int crypto_ec_sign(EVP_PKEY_CTX *ctx, void *data, unsigned long data_len,
 	BN_bn2bin(s, sig + size);
 	ret = 0;
  out:
+	EC_KEY_free(eck);
 	EVP_PKEY_CTX_free(ctx);
 
 	return ret;
