@@ -8,7 +8,10 @@ AC_SYS_LARGEFILE
 AC_PROG_LIBTOOL
 AC_PROG_LN_S
 
-PKG_CHECK_MODULES([CRYPTO], [libcrypto >= 1.0.2])
+PKG_CHECK_MODULES([CRYPTO], [libcrypto >= 3.0.0],
+                  [ac_have_openssl3=1],
+		  [PKG_CHECK_MODULES([CRYPTO], [libcrypto >= 1.0.2])])
+
 # OAEP definitions are missing from earlier p11-kit
 PKG_CHECK_MODULES([P11KIT], [p11-kit-1 >= 0.23.3])
 AC_CHECK_PROGS([A2X], [a2x])
@@ -24,6 +27,12 @@ AX_COMPARE_VERSION([$P11TOOL],[ge],[3.4.4],[test_sign=yes])
 AM_CONDITIONAL([TEST_SIGN], [test x$test_sign = "xyes"])
 AM_COND_IF([TEST_SIGN],, [AC_MSG_WARN([p11tool is too old to run test signing])])
 
+
+AM_CONDITIONAL(HAVE_OPENSSL3, test "$ac_have_openssl3" = "1")
+if test -n "$ac_have_openssl3"; then
+   DEPRECATION="-DOPENSSL_API_COMPAT=0x10100000L"
+fi
+AC_SUBST(DEPRECATION)
 
 AC_ARG_WITH(
 	[pkcs11-dir],

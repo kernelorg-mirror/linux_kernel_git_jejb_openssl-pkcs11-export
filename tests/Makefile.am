@@ -25,4 +25,5 @@ testengine_la_SOURCES = testengine.c
 # shared libraries
 ##
 testengine_la_LDFLAGS = -shared -no-undefined -avoid-version -module -rpath /
-testengine_la_CFLAGS = -Wall -Werror
+testengine_la_LIBADD = $(CRYPTO_LIBS)
+testengine_la_CFLAGS = $(DEPRECATION) -Wall -Werror
